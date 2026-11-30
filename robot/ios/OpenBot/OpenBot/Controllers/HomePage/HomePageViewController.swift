@@ -299,9 +299,13 @@ class HomePageViewController: CameraController, UICollectionViewDataSource, UICo
 extension UIBarButtonItem {
     convenience init(image: UIImage, title: String, target: Any?, action: Selector?, titleColor: UIColor) {
         let button = UIButton(type: .custom)
+        let iconScale: CGFloat = 1.3
+        let titlePadding = 10 + image.size.width * (iconScale - 1) / 2
         button.setInsets(forContentPadding: UIEdgeInsets(top: 0.0, left: 0.0, bottom: 0.0, right: 0.0), imageTitlePadding: 10)
+        button.titleEdgeInsets = UIEdgeInsets(top: 0, left: titlePadding, bottom: 0, right: -titlePadding)
+        button.contentEdgeInsets = UIEdgeInsets(top: 0, left: 0, bottom: 0, right: titlePadding)
         button.setImage(image, for: .normal)
-        button.imageView?.layer.transform = CATransform3DMakeScale(1.3, 1.3, 1.3)
+        button.imageView?.layer.transform = CATransform3DMakeScale(iconScale, iconScale, iconScale)
         button.setTitle(title, for: .normal)
         button.setTitleColor(titleColor, for: .normal)
         button.frame = CGRect(x: 0, y: 0, width: image.size.width + 10, height: image.size.height + 20)

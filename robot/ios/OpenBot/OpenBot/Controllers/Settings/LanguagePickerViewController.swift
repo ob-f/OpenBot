@@ -84,7 +84,7 @@ final class LanguagePickerViewController: UIViewController, UITableViewDataSourc
 
     private func setupCancelButton() {
         cancelButton.setTitle(Strings.cancel, for: .normal)
-        cancelButton.setTitleColor(UIColor { $0.userInterfaceStyle == .dark ? .black : .white }, for: .normal)
+        cancelButton.setTitleColor(.white, for: .normal)
         cancelButton.titleLabel?.font = UIFont.boldSystemFont(ofSize: 16)
         cancelButton.backgroundColor = Colors.title
         cancelButton.layer.cornerRadius = 8
