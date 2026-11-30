@@ -138,6 +138,13 @@ export function ModelUploadingComponent(params) {
                         return;
                     }
                     await uploadToGoogleDrive(data, Constants.tflite).then(async (res) => {
+                        // Re-read the list to keep changes made during the upload.
+                        if (await setConfigData() === null) {
+                            setFileUploadLoader(false);
+                            errorToast("Something went wrong!")
+                            return;
+                        }
+                        configData = getConfigData()
                         let newModelData = {
                             id: Math.max(0, ...configData.map((model) => model.id)) + 1,
                             name: modelDetails.displayName + `.${Constants.tflite}`,

@@ -124,6 +124,8 @@ public class GoogleServices extends Fragment {
                 Timber.tag(TAG).d("onComplete: successful");
                 // Get the signed-in account and Notify callback of successful sign-in.
                 mCallback.onSignInSuccess(task.getResult().getUser());
+                // Upload models added while signed out.
+                uploadLocalModels();
               } else {
                 Timber.tag(TAG).w("signInWithCredential%s", task.getException().getMessage());
                 task.getException().printStackTrace();
@@ -523,36 +525,65 @@ public class GoogleServices extends Fragment {
   public void uploadModelChange(Model model, boolean removed) {
     Drive getDriveService = getDriveService();
     if (getDriveService == null || model == null) return;
-    Gson gson = new GsonBuilder().create();
 
     // Start a new thread to perform the Drive API operations.
     new Thread(
             () -> {
               try {
-                String folderId = findPlaygroundFolderId(getDriveService);
-                String configFileId =
-                    folderId != null ? findConfigFileId(getDriveService, folderId) : null;
-                List<Model> modelList =
-                    configFileId != null
-                        ? parseModelList(gson, readFile(getDriveService, configFileId))
-                        : new ArrayList<>();
-                // Drive has no list yet, so start from the local one.
-                if (modelList.isEmpty()) {
-                  List<Model> localModels = FileUtils.loadConfigJSONFromAsset(mActivity);
-                  if (localModels != null) modelList.addAll(localModels);
-                }
-                FileUtils.restoreDownloadLinks(mActivity, modelList, false);
-                applyModelChange(gson, modelList, model, removed);
-                String modelListContent = gson.toJson(FileUtils.removeInvalidModels(modelList));
-
-                if (configFileId != null) updateModelListFile(modelListContent, configFileId);
-                else if (folderId != null) createModelListFile(modelListContent, folderId);
-                else createOpenBotFolder(modelListContent, null);
+                writeModelChanges(getDriveService, Collections.singletonList(model), removed);
               } catch (IOException e) {
                 e.printStackTrace();
               }
             })
         .start();
+  }
+
+  /** Uploads downloaded and user-added models after sign-in. */
+  private void uploadLocalModels() {
+    Drive driveService = getDriveService();
+    if (driveService == null) return;
+    new Thread(
+            () -> {
+              List<Model> localModels = FileUtils.loadConfigJSONFromAsset(mActivity);
+              if (localModels == null) return;
+              List<Model> models = new ArrayList<>();
+              for (Model model : localModels) {
+                if (model.pathType == Model.PATH_TYPE.FILE
+                    || FileUtils.isUserModel(mActivity, model)) models.add(model);
+              }
+              try {
+                if (!models.isEmpty()) writeModelChanges(driveService, models, false);
+              } catch (IOException e) {
+                e.printStackTrace();
+              }
+            })
+        .start();
+  }
+
+  /** Applies model changes to the shared list on Drive. */
+  private void writeModelChanges(Drive driveService, List<Model> models, boolean removed)
+      throws IOException {
+    Gson gson = new GsonBuilder().create();
+    String folderId = findPlaygroundFolderId(driveService);
+    String configFileId = folderId != null ? findConfigFileId(driveService, folderId) : null;
+    List<Model> modelList;
+    if (configFileId != null) {
+      modelList = parseModelList(gson, readFile(driveService, configFileId));
+      // Never write over a list that couldn't be read.
+      if (modelList.isEmpty()) throw new IOException("Shared model list is unreadable");
+    } else {
+      // Drive has no list yet, so start from the local one.
+      modelList = new ArrayList<>();
+      List<Model> localModels = FileUtils.loadConfigJSONFromAsset(mActivity);
+      if (localModels != null) modelList.addAll(localModels);
+    }
+    FileUtils.restoreDownloadLinks(mActivity, modelList, false);
+    for (Model model : models) applyModelChange(gson, modelList, model, removed);
+    String modelListContent = gson.toJson(FileUtils.removeInvalidModels(modelList));
+
+    if (configFileId != null) updateModelListFile(modelListContent, configFileId);
+    else if (folderId != null) createModelListFile(modelListContent, folderId);
+    else createOpenBotFolder(modelListContent, null);
   }
 
   /** True when a Google account is signed in, so Drive can be used. */

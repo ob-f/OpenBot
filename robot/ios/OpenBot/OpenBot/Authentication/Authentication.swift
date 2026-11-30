@@ -67,8 +67,8 @@ class Authentication {
             Auth.auth().signIn(with: credential) { result, error in
             }
             NotificationCenter.default.post(name: .googleSignIn, object: nil)
-            // Add this phone's downloaded models without replacing the others.
-            self.updateModelListFile(models: Common.loadAllModelItems().filter { $0.pathType == "FILE" })
+            // Upload downloaded and user-added models.
+            self.updateModelListFile(models: Common.loadAllModelItems().filter { $0.pathType == "FILE" || Common.isUserModel(name: $0.name) })
             let userIdToken = user?.accessToken
             self.userToken = userIdToken?.tokenString ?? ""
             let userFirstName = user?.profile?.givenName ?? ""
@@ -545,9 +545,11 @@ class Authentication {
                             print(error)
                             return
                         }
-                        var driveModels = data.map { ModelItem.decodeList(from: $0) } ?? []
-                        if driveModels.isEmpty {
-                            driveModels = Common.loadAllModelItems()
+                        let driveModels = data.map { ModelItem.decodeList(from: $0) } ?? []
+                        // Never write over a list that couldn't be read.
+                        guard !driveModels.isEmpty else {
+                            print("Drive config.json is unreadable, not updating it")
+                            return
                         }
                         let allModels = Authentication.applyModelChanges(to: driveModels, models: models, removedNames: removedNames)
                         if let data = Authentication.encodeModels(allModels) {
