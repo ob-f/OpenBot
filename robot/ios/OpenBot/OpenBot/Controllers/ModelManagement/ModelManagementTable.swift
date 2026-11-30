@@ -118,6 +118,7 @@ class ModelManagementTable: UITableViewController {
     /// Notifies the view controller that its view is about to be added to a view hierarchy.
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        autoSyncIcon.isHidden = GIDSignIn.sharedInstance.currentUser == nil
         updateModelItemList(type: "All")
     }
 
@@ -295,6 +296,7 @@ class ModelManagementTable: UITableViewController {
         autoSyncIcon.isUserInteractionEnabled = true;
         let tap = UITapGestureRecognizer(target: self, action: #selector(autoSyncAction(_:)))
         autoSyncIcon.addGestureRecognizer(tap)
+        autoSyncIcon.isHidden = GIDSignIn.sharedInstance.currentUser == nil
         return autoSyncIcon;
     }
 
