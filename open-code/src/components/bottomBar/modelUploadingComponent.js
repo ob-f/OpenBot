@@ -204,9 +204,10 @@ export function ModelUploadingComponent(params) {
                                           modelExtension={true}
                                           inputTitle={"Model Name"} extraInputStyle={styles.extraInputStyle}
                     />
-                    <SimpleInputComponent inputType={"email"} inputTitle={"Type"}
-                                          value={modelSettings?.type ?? ""}
-                                          inlineStyle={{height: "50%"}}
+                    <SimpleInputComponent inputType={"dropdown"} inputTitle={"Type"}
+                                          disabled
+                                          selectedValue={modelSettings?.type ?? ""}
+                                          modelData={modelSettings?.type ? [modelSettings.type] : []}
                                           extraStyle={styles.inputExtraStyle} extraInputStyle={styles.extraInputStyle}/>
                 </div>
                 <div style={{display: "flex"}}>

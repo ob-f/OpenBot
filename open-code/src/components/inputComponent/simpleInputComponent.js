@@ -27,6 +27,7 @@ export default function SimpleInputComponent(props) {
         modelExtension,
         modelData,
         modelClassDropdown, setModelClassDropdown,
+        disabled, selectedValue,
         // Model input size is read from the model file and only shown here.
         widthValue, heightValue,
         OpenNewProjectHandle = () => {
@@ -102,7 +103,8 @@ export default function SimpleInputComponent(props) {
                                     labelId="model-type"
                                     id="model-type"
                                     className={extraInputStyle}
-                                    value={modelClassDropdown}
+                                    value={selectedValue ?? modelClassDropdown}
+                                    disabled={disabled}
                                     onChange={onModelClassChange}
                                     sx={{
                                         backgroundColor: theme.theme === "dark" ? "#414141" : colors.whiteBackground,
