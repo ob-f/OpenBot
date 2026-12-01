@@ -28,6 +28,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.DividerItemDecoration;
 import androidx.recyclerview.widget.LinearLayoutManager;
+import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.gson.Gson;
 import com.nononsenseapps.filepicker.Utils;
@@ -267,6 +268,8 @@ public class ModelManagementFragment extends Fragment
           rotation.start();
           googleServices.getConfigFileContent(rotation, binding.autoSync, adapter);
         });
+    binding.autoSync.setVisibility(
+        FirebaseAuth.getInstance().getCurrentUser() != null ? View.VISIBLE : View.INVISIBLE);
     adapter = new ModelAdapter(loadModelList(ALL), requireContext(), this);
 
     binding.modelListContainer.setLayoutManager(new LinearLayoutManager(requireContext()));
