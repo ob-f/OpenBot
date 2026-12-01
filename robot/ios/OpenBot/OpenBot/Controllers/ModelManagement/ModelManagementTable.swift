@@ -30,15 +30,15 @@ class ModelManagementTable: UITableViewController {
     var dropDown = UIView()
     let alert = UIAlertController(title: nil, message: Strings.pleaseWaitMessage, preferredStyle: .alert)
     var timer = Timer()
-    let autoSyncIcon = currentOrientation == .portrait ? UIImageView(frame: CGRect(x: width - 60, y: 15, width: 25, height: 20)) :
-            UIImageView(frame: CGRect(x: height - 100, y: 15, width: 25, height: 20))
+    let autoSyncIcon = currentOrientation == .portrait ? UIImageView(frame: CGRect(x: width - 60, y: 11, width: 25, height: 20)) :
+            UIImageView(frame: CGRect(x: height - 100, y: 11, width: 25, height: 20))
     let dropDownView = currentOrientation == .portrait ? UIView(frame: CGRect(x: width / 2, y: 70, width: width / 2 - 80, height: 200)) :
             UIView(frame: CGRect(x: height / 2, y: 70, width: width / 2 - 80, height: 200));
 
     /// Called after the view controller has loaded.
     override func viewDidLoad() {
         super.viewDidLoad()
-        tableView.backgroundColor = Colors.robotInfoColor;
+        tableView.backgroundColor = .systemBackground
         view.frame.origin.y = 250;
         setupHeader()
         setupNavigationBarItem()
@@ -83,7 +83,7 @@ class ModelManagementTable: UITableViewController {
         if currentOrientation == .portrait {
             dropDown.frame.origin.x = width / 2;
             dropDownView.frame.origin = CGPoint(x: width / 2, y: 70);
-            autoSyncIcon.frame.origin = CGPoint(x: width - 60, y: 15);
+            autoSyncIcon.frame.origin = CGPoint(x: width - 60, y: 11);
             blankScreen.frame.size = CGSize(width: width, height: CGFloat(60 * models.count) + 80);
             popupWindowLeadingAnchor?.constant = 10;
             popupWindowHeight?.constant = 400;
@@ -93,7 +93,7 @@ class ModelManagementTable: UITableViewController {
         } else {
             dropDown.frame.origin.x = height / 2;
             dropDownView.frame.origin = CGPoint(x: height / 2, y: 70);
-            autoSyncIcon.frame.origin = CGPoint(x: height - 100, y: 15);
+            autoSyncIcon.frame.origin = CGPoint(x: height - 100, y: 11);
             blankScreen.frame.size = CGSize(width: height, height: CGFloat(60 * models.count) + 80);
             popupWindowLeadingAnchor?.constant = height / 2 - width / 2
             popupWindowHeight?.constant = 400;
@@ -119,6 +119,7 @@ class ModelManagementTable: UITableViewController {
     /// Notifies the view controller that its view is about to be added to a view hierarchy.
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        autoSyncIcon.isHidden = GIDSignIn.sharedInstance.currentUser == nil
         updateModelItemList(type: "All")
     }
 
@@ -240,7 +241,8 @@ class ModelManagementTable: UITableViewController {
     func createAddModelButton() {
         let addModel = UIButton();
         view.addSubview(addModel);
-        addModel.backgroundColor = .blue;
+        addModel.backgroundColor = .label;
+        addModel.tintColor = .systemBackground
         addModel.setImage(Images.plus, for: .normal)
         addModel.translatesAutoresizingMaskIntoConstraints = false;
         addModel.layer.cornerRadius = 10;
@@ -290,10 +292,12 @@ class ModelManagementTable: UITableViewController {
      */
     func createAutoSync() -> UIImageView {
         autoSyncIcon.image = UIImage(systemName: "arrow.triangle.2.circlepath")
-        autoSyncIcon.tintColor = traitCollection.userInterfaceStyle == .dark ? UIColor.white : UIColor.black
+        autoSyncIcon.contentMode = .scaleAspectFit
+        autoSyncIcon.tintColor = .label
         autoSyncIcon.isUserInteractionEnabled = true;
         let tap = UITapGestureRecognizer(target: self, action: #selector(autoSyncAction(_:)))
         autoSyncIcon.addGestureRecognizer(tap)
+        autoSyncIcon.isHidden = GIDSignIn.sharedInstance.currentUser == nil
         return autoSyncIcon;
     }
 
@@ -495,6 +499,7 @@ class ModelManagementTable: UITableViewController {
     }
 
     @objc func showModelDropdown(_ sender: UIButton) {
+        modelDropdown.anchorView = dropDown
         modelDropdown.show()
     }
 
