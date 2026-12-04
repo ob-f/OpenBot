@@ -19,7 +19,7 @@ The ready-to-run (RTR) versions of the OpenBot vehicle are targetting an audienc
 
 ### Ordering
 
-The RTR OpenBot vehicles can be ordered [here](http://www.openbot.info/).
+The RTR OpenBot vehicles can be ordered here: [RTR-TT](https://buy.openbot.org/rtr-tt) | [RTR-520](https://buy.openbot.org/rtr-520)
 
 ## Building the RTR yourself
 
