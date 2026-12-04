@@ -19,7 +19,7 @@
 
 ### 주문하기
 
-RTR(OpenBot 준비된 차량)은 [여기](http://www.openbot.info/)에서 주문할 수 있습니다.
+RTR(OpenBot 준비된 차량)은 여기에서 주문할 수 있습니다: [RTR-TT](https://buy.openbot.org/rtr-tt) | [RTR-520](https://buy.openbot.org/rtr-520)
 
 ## RTR 직접 제작하기
 

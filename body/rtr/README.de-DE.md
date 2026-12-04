@@ -19,7 +19,7 @@ Die Ready-To-Run (RTR) Versionen des OpenBot-Fahrzeugs richten sich an ein Publi
 
 ### Bestellung
 
-Die RTR OpenBot-Fahrzeuge können [hier](http://www.openbot.info/) bestellt werden.
+Die RTR OpenBot-Fahrzeuge können hier bestellt werden: [RTR-TT](https://buy.openbot.org/rtr-tt) | [RTR-520](https://buy.openbot.org/rtr-520)
 
 ## Bau des RTR selbst
 
