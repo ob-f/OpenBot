@@ -197,18 +197,16 @@ class ObjectTrackingFragment: CameraController {
         _ = navigationController?.popViewController(animated: true)
     }
 
-    func updateTarget(_ detection: CGRect) -> Control {
+    func updateTarget(_ detection: CGRect, imageWidth: Int, imageHeight: Int) -> Control {
 
         // Left and right wheels control values
         var left: Float = 0.0
         var right: Float = 0.0
 
-        let frameWidth = UIScreen.main.bounds.size.width
-        let frameHeight = UIScreen.main.bounds.size.height
-
-        let dx: CGFloat = CGFloat(detector!.getImageSizeX()) / frameWidth
-        let dy: CGFloat = CGFloat(detector!.getImageSizeY()) / frameHeight
-        let trackedPos = detection.applying(CGAffineTransform(scaleX: dx, y: dy))
+        /// Detection is in camera image pixels, so use the image size
+        let frameWidth = CGFloat(imageWidth)
+        let frameHeight = CGFloat(imageHeight)
+        let trackedPos = detection
 
         // Calculate track box area for distance estimate
         let boxArea: Float = Float(trackedPos.height * trackedPos.width)
@@ -329,21 +327,23 @@ class ObjectTrackingFragment: CameraController {
         if webRTCClient != nil {
             inferenceQueue.async {
                 webRTCClient.captureCurrentFrame(sampleBuffer: sampleBuffer)
-                self.isInferenceQueueBusy = false
             }
         }
         guard !isInferenceQueueBusy else {
             return
         }
+        /// Mark busy before queueing so frames do not pile up
+        isInferenceQueueBusy = true
 
         inferenceQueue.async {
             if self.autoMode {
-                self.isInferenceQueueBusy = true
                 let startTime = Date().millisecondsSince1970
                 let res = self.detector?.recognizeImage(pixelBuffer: imagePixelBuffer,detectionType: "single")
                 let endTime = Date().millisecondsSince1970
-                if (res!.count > 0) {
-                    self.result = self.updateTarget(res!.first!.getLocation())
+                /// Only detections above the confidence slider can drive the robot
+                let target = res?.first { $0.getConfidence() > self.MINIMUM_CONFIDENCE_TF_OD_API }
+                if let target = target {
+                    self.result = self.updateTarget(target.getLocation(), imageWidth: CVPixelBufferGetWidth(imagePixelBuffer), imageHeight: CVPixelBufferGetHeight(imagePixelBuffer))
                 } else {
                     self.result = Control(left: 0, right: 0)
                 }
