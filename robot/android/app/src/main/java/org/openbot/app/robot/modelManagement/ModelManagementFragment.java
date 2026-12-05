@@ -30,9 +30,9 @@ import androidx.recyclerview.widget.DividerItemDecoration;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
-import com.google.gson.Gson;
 import com.nononsenseapps.filepicker.Utils;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -45,6 +45,7 @@ import org.openbot.app.robot.googleServices.GoogleServices;
 import org.openbot.app.robot.main.OnItemClickListener;
 import org.openbot.app.robot.projects.GoogleSignInCallback;
 import org.openbot.app.robot.tflite.Model;
+import org.openbot.app.robot.tflite.ModelFileCheck;
 import org.openbot.app.robot.utils.Constants;
 import org.openbot.app.robot.utils.FileUtils;
 import org.openbot.app.robot.utils.PermissionUtils;
@@ -170,36 +171,68 @@ public class ModelManagementFragment extends Fragment
     return fileName;
   }
 
+  /** Copies the picked file to a temporary file and adds it only if the app can run it. */
   private void processModelFromStorage(List<Uri> files, String fileName) {
+    // The activity is read now, because the fragment can be gone when the copy ends.
+    Activity activity = requireActivity();
+    File checkFile = new File(activity.getCacheDir(), "model_check.tflite");
+    new Thread(
+            () -> {
+              ModelFileCheck.Settings settings = copyAndCheck(activity, files.get(0), checkFile);
+              activity.runOnUiThread(
+                  () -> {
+                    if (!isAdded() || settings == null) {
+                      checkFile.delete();
+                      if (isAdded()) {
+                        Toast.makeText(activity, R.string.model_not_supported, Toast.LENGTH_LONG)
+                            .show();
+                      }
+                    } else {
+                      showAddModelDialog(checkFile, fileName, settings);
+                    }
+                  });
+            })
+        .start();
+  }
+
+  private ModelFileCheck.Settings copyAndCheck(Activity activity, Uri uri, File checkFile) {
+    try (InputStream inputStream = activity.getContentResolver().openInputStream(uri)) {
+      FileUtils.copyFile(inputStream, checkFile.getName(), checkFile.getParent());
+      return ModelFileCheck.check(checkFile);
+    } catch (IOException e) {
+      e.printStackTrace();
+      return null;
+    }
+  }
+
+  private void showAddModelDialog(
+      File checkFile, String fileName, ModelFileCheck.Settings settings) {
     Model item =
         new Model(
             masterList.size() + 1,
-            Model.CLASS.AUTOPILOT,
-            Model.TYPE.CMDNAV,
+            settings.classes.get(0),
+            settings.type,
             fileName,
             Model.PATH_TYPE.FILE,
             requireActivity().getFilesDir() + File.separator + fileName,
-            "256x96");
+            settings.getInputSize());
 
     EditModelDialogFragment edMbS =
         new EditModelDialogFragment(
             item,
+            settings,
             item1 -> {
-              try {
-                InputStream inputStream =
-                    requireActivity().getContentResolver().openInputStream(files.get(0));
+              try (InputStream inputStream = new FileInputStream(checkFile)) {
                 FileUtils.copyFile(
                     inputStream, fileName, requireActivity().getFilesDir().getAbsolutePath());
               } catch (IOException e) {
                 e.printStackTrace();
               }
+              checkFile.delete();
               masterList.add(item1);
               showModels(loadModelList(binding.modelSpinner.getSelectedItem().toString()));
               FileUtils.updateModelConfig(requireActivity(), requireContext(), masterList, false);
-              googleServices.createAndUploadJsonFile(masterList);
-              Gson gson = new Gson();
-              String json = gson.toJson(masterList);
-              System.out.println("filenameId:::" + masterList.indexOf(item1));
+              googleServices.uploadModelChange(item1, false);
               Toast.makeText(
                       requireContext().getApplicationContext(),
                       "Model added: " + fileName,
@@ -214,7 +247,6 @@ public class ModelManagementFragment extends Fragment
     intent.setType("application/octet-stream"); // Specify the MIME type for TFLite files
     intent.addCategory(Intent.CATEGORY_OPENABLE);
     mStartForResult.launch(intent);
-    googleServices.createAndUploadJsonFile(masterList);
   }
 
   @Nullable
@@ -313,21 +345,21 @@ public class ModelManagementFragment extends Fragment
     if (filter.equals(Model.TYPE.CMDNAV.toString()) || filter.equals(ALL)) {
       modelInfoList.addAll(
           masterList.stream()
-              .filter(f -> f.type.equals(Model.TYPE.CMDNAV))
+              .filter(f -> Model.TYPE.CMDNAV.equals(f.type))
               .collect(Collectors.toList()));
     }
 
     if (filter.equals(Model.TYPE.GOALNAV.toString()) || filter.equals(ALL)) {
       modelInfoList.addAll(
           masterList.stream()
-              .filter(f -> f.type.equals(Model.TYPE.GOALNAV))
+              .filter(f -> Model.TYPE.GOALNAV.equals(f.type))
               .collect(Collectors.toList()));
     }
 
     if (filter.equals(Model.TYPE.DETECTOR.toString()) || filter.equals(ALL)) {
       modelInfoList.addAll(
           masterList.stream()
-              .filter(f -> f.type.equals(Model.TYPE.DETECTOR))
+              .filter(f -> Model.TYPE.DETECTOR.equals(f.type))
               .collect(Collectors.toList()));
     }
 
@@ -337,10 +369,19 @@ public class ModelManagementFragment extends Fragment
   @Override
   public void onItemClick(Model item) {
 
+    // Only a model file on this phone can be read, other models keep their type and size.
+    File modelFile = new File(item.path != null ? item.path : "");
+    if (!modelFile.isFile()) modelFile = new File(requireActivity().getFilesDir(), item.name);
+    ModelFileCheck.Settings settings =
+        item.pathType == Model.PATH_TYPE.FILE && modelFile.isFile()
+            ? ModelFileCheck.check(modelFile)
+            : null;
+
     @SuppressLint("NotifyDataSetChanged")
     EditModelDialogFragment edMbS =
         new EditModelDialogFragment(
             item,
+            settings,
             item1 -> {
               adapter.notifyDataSetChanged();
               FileUtils.updateModelConfig(requireActivity(), requireContext(), masterList, false);
@@ -371,11 +412,25 @@ public class ModelManagementFragment extends Fragment
       isDownloading = false;
       for (Model model : masterList) {
         if (model.id.equals(mItem.id)) {
-          model.setPath(requireActivity().getFilesDir() + File.separator + model.name);
+          // Only a file the app can run is kept; its type, class and size come from the file.
+          File modelFile = new File(requireActivity().getFilesDir(), model.name);
+          ModelFileCheck.Settings settings = ModelFileCheck.check(modelFile);
+          if (settings == null) {
+            modelFile.delete();
+            Toast.makeText(requireContext(), R.string.model_not_supported, Toast.LENGTH_LONG)
+                .show();
+            showModels(loadModelList(binding.modelSpinner.getSelectedItem().toString()));
+            break;
+          }
+          model.setType(settings.type);
+          if (!settings.classes.contains(model.classType))
+            model.setClassType(settings.classes.get(0));
+          model.setInputSize(settings.getInputSize());
+          model.setPath(modelFile.getPath());
           model.setPathType(Model.PATH_TYPE.FILE);
           FileUtils.updateModelConfig(requireActivity(), requireContext(), masterList, false);
           // adapter.notifyDataSetChanged();
-          googleServices.createAndUploadJsonFile(masterList);
+          googleServices.uploadModelChange(model, false);
           break;
         }
       }
@@ -395,10 +450,12 @@ public class ModelManagementFragment extends Fragment
 
           Model originalModelConfig =
               FileUtils.getOriginalModelFromConfig(requireActivity(), mItem);
+          boolean removed = false;
           if (originalModelConfig == null) {
             if (mItem.pathType == Model.PATH_TYPE.FILE) {
               masterList.remove(mItem);
               adapter.notifyItemRemoved(index);
+              removed = true;
             }
           } else {
             mItem.setPath(originalModelConfig.path);
@@ -411,11 +468,56 @@ public class ModelManagementFragment extends Fragment
                   () ->
                       adapter.setItems(
                           loadModelList(binding.modelSpinner.getSelectedItem().toString())));
-          googleServices.createAndUploadJsonFile(masterList);
+          googleServices.uploadModelChange(mItem, removed);
         });
     builder.setNegativeButton("Cancel", (dialog, id) -> {});
     AlertDialog dialog = builder.create();
     dialog.show();
+  }
+
+  /** Long press on a model the user added asks to delete it for good. */
+  @Override
+  public void onModelLongClick(Model mItem) {
+    if (!FileUtils.isUserModel(requireActivity(), mItem)) return;
+    new AlertDialog.Builder(requireActivity())
+        .setTitle(R.string.model_delete_permanent_title)
+        .setMessage(
+            getString(
+                R.string.model_delete_permanent_body, FileUtils.nameWithoutExtension(mItem.name)))
+        .setPositiveButton(android.R.string.ok, (dialog, id) -> deleteModelEverywhere(mItem))
+        .setNegativeButton(android.R.string.cancel, null)
+        .show();
+  }
+
+  /** Deletes a model the user added from Google Drive and the shared list, then from this phone. */
+  private void deleteModelEverywhere(Model mItem) {
+    if (!googleServices.isSignedIn()) {
+      deleteModelFromPhone(mItem);
+      return;
+    }
+    // This phone keeps the model until Drive is done, otherwise the next sync would bring it back.
+    googleServices.deleteModelEverywhere(
+        mItem,
+        isDone -> {
+          if (!isAdded()) return;
+          if (isDone) deleteModelFromPhone(mItem);
+          else
+            Toast.makeText(requireContext(), R.string.model_delete_failed, Toast.LENGTH_LONG)
+                .show();
+        });
+  }
+
+  /** Deletes the model file and its entry on this phone. */
+  private void deleteModelFromPhone(Model mItem) {
+    File modelFile = new File(mItem.path != null ? mItem.path : "");
+    if (!modelFile.isFile()) modelFile = new File(requireActivity().getFilesDir(), mItem.name);
+    modelFile.delete();
+    // The list is read again, because a sync can have changed it after this screen opened.
+    List<Model> latestList = FileUtils.loadConfigJSONFromAsset(requireActivity());
+    if (latestList != null) masterList = latestList;
+    masterList.removeIf(model -> model.name.equals(mItem.name));
+    FileUtils.updateModelConfig(requireActivity(), requireContext(), masterList, false);
+    showModels(loadModelList(binding.modelSpinner.getSelectedItem().toString()));
   }
 
   private final ActivityResultLauncher<String> requestPermissionLauncher =

@@ -81,6 +81,10 @@
     <string name="preview_resolution">Preview Resolution</string>
     <string name="save_option">Save Options</string>
     <string name="file_available_body">A model with the same name already exists. Would you like to replace it?</string>
+    <string name="model_not_supported">This model can\'t run in OpenBot. Use an autopilot, navigation, MobileNet, EfficientDet, YOLOv4 or YOLOv5 model.</string>
+    <string name="model_delete_permanent_title">Delete permanently?</string>
+    <string name="model_delete_permanent_body">%1$s will be permanently deleted.</string>
+    <string name="model_delete_failed">Couldn\'t delete the model. Check your internet connection and try again.</string>
     <string name="file_available_title">File found</string>
     <string name="model_delete_body">Are you sure you want to delete this model?</string>
     <string name="model_delete_title">Confirm</string>

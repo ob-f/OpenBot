@@ -3,6 +3,7 @@ package org.openbot.app.robot.googleServices;
 import android.animation.ObjectAnimator;
 import android.app.Activity;
 import android.content.Context;
+import android.util.Log;
 import android.widget.ImageView;
 import androidx.fragment.app.Fragment;
 import com.google.android.gms.auth.api.signin.GoogleSignIn;
@@ -28,6 +29,7 @@ import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.GoogleAuthProvider;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParseException;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.text.SimpleDateFormat;
@@ -41,6 +43,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Consumer;
 import org.openbot.app.robot.databinding.FragmentProjectsBinding;
 import org.openbot.app.robot.env.SharedPreferencesManager;
 import org.openbot.app.robot.modelManagement.ModelAdapter;
@@ -121,6 +124,8 @@ public class GoogleServices extends Fragment {
                 Timber.tag(TAG).d("onComplete: successful");
                 // Get the signed-in account and Notify callback of successful sign-in.
                 mCallback.onSignInSuccess(task.getResult().getUser());
+                // Upload models added while signed out.
+                uploadLocalModels();
               } else {
                 Timber.tag(TAG).w("signInWithCredential%s", task.getException().getMessage());
                 task.getException().printStackTrace();
@@ -452,95 +457,229 @@ public class GoogleServices extends Fragment {
 
   private String checkPlaygroundFolder() {
     Drive getDriveService = getDriveService();
-    String pageToken = null;
-    do {
-      try {
-        if (getDriveService != null) {
-          FileList result =
-              getDriveService
-                  .files()
-                  .list()
-                  .setSpaces("drive")
-                  .setPageToken(pageToken)
-                  .setQ("trashed = false")
-                  .execute();
-          List<File> driveProjectFiles = result.getFiles();
-          for (File driveProjectFile : driveProjectFiles) {
-            if (driveProjectFile.getName().equals("openBot-Playground")) {
-              return driveProjectFile.getId();
-            }
-          }
-          pageToken = result.getNextPageToken();
-        }
-      } catch (IOException e) {
-        e.printStackTrace();
-        pageToken = null;
-      }
-    } while (pageToken != null);
-    return null;
+    if (getDriveService == null) return null;
+    try {
+      return findPlaygroundFolderId(getDriveService);
+    } catch (IOException e) {
+      e.printStackTrace();
+      return null;
+    }
+  }
+
+  /** Returns the oldest Playground folder, so all apps use the same one. */
+  private static String findPlaygroundFolderId(Drive driveService) throws IOException {
+    return findFirstFileId(
+        driveService,
+        "name = 'openBot-Playground' and mimeType = 'application/vnd.google-apps.folder'"
+            + " and trashed = false",
+        "createdTime");
+  }
+
+  /** Returns the newest config.json inside the Playground folder. */
+  private static String findConfigFileId(Drive driveService, String folderId) throws IOException {
+    return findFirstFileId(
+        driveService,
+        "name = 'config.json' and '" + folderId + "' in parents and trashed = false",
+        "modifiedTime desc");
+  }
+
+  private static String findFirstFileId(Drive driveService, String query, String orderBy)
+      throws IOException {
+    List<File> files =
+        driveService
+            .files()
+            .list()
+            .setSpaces("drive")
+            .setQ(query)
+            .setOrderBy(orderBy)
+            .setPageSize(1)
+            .setFields("files(id)")
+            .execute()
+            .getFiles();
+    return files == null || files.isEmpty() ? null : files.get(0).getId();
+  }
+
+  private static String readFile(Drive driveService, String fileId) throws IOException {
+    ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+    driveService.files().get(fileId).executeMediaAndDownloadTo(outputStream);
+    return outputStream.toString();
+  }
+
+  /** Parses the Drive model list; unreadable or invalid entries are dropped. */
+  private static List<Model> parseModelList(Gson gson, String json) {
+    try {
+      return FileUtils.removeInvalidModels(
+          gson.fromJson(json, new TypeToken<List<Model>>() {}.getType()));
+    } catch (JsonParseException e) {
+      Log.w(TAG, "Drive config.json is unreadable, keeping the local list", e);
+      return new ArrayList<>();
+    }
   }
 
   /**
-   * Creates and uploads a JSON file containing a list of models to Google Drive.
+   * Updates one model in the shared config.json on Google Drive and keeps all other models.
    *
-   * @param modelList List of Model objects to be included in the JSON file.
+   * @param model The model that was downloaded, added or deleted.
+   * @param removed True if the model was removed from the list.
    */
-  public void createAndUploadJsonFile(List<Model> modelList) {
-    // Get the Drive service instance and convert the modelList to JSON string using Gson.
+  public void uploadModelChange(Model model, boolean removed) {
     Drive getDriveService = getDriveService();
-    Gson gson = new GsonBuilder().create();
-    String modelListContent = gson.toJson(modelList);
+    if (getDriveService == null || model == null) return;
 
     // Start a new thread to perform the Drive API operations.
     new Thread(
             () -> {
-              String pageToken = null;
-              do {
-                try {
-                  if (getDriveService != null) {
-                    FileList result =
-                        getDriveService
-                            .files()
-                            .list()
-                            .setSpaces("drive")
-                            .setPageToken(pageToken)
-                            .setQ("trashed = false")
-                            .execute();
-                    List<File> driveProjectFiles = result.getFiles();
-                    boolean getOpenBotPlayGroundFile = false;
-                    boolean getConfigFIle = false;
-                    String configFileId = null;
-                    String openBotPlayGroundFileId = null;
-                    for (File driveProjectFile : driveProjectFiles) {
-                      if (driveProjectFile.getName().equals("openBot-Playground")) {
-                        getOpenBotPlayGroundFile = true;
-                        openBotPlayGroundFileId = driveProjectFile.getId();
-                      }
-                      if (driveProjectFile.getName().equals("config.json")) {
-                        getConfigFIle = true;
-                        configFileId = driveProjectFile.getId();
-                      }
-                    }
-
-                    // Perform necessary actions based on file existence.
-                    if (getOpenBotPlayGroundFile && getConfigFIle)
-                      // Update existing config.json with model list.
-                      updateModelListFile(modelListContent, configFileId);
-                    if (getOpenBotPlayGroundFile && !getConfigFIle)
-                      // Create config.json and add model list.
-                      createModelListFile(modelListContent, openBotPlayGroundFileId);
-                    if (!getOpenBotPlayGroundFile && !getConfigFIle)
-                      // Create 'openBot' folder and add config.json with model list.
-                      createOpenBotFolder(modelListContent, null);
-                    pageToken = result.getNextPageToken();
-                  }
-                } catch (IOException e) {
-                  e.printStackTrace();
-                  pageToken = null;
-                }
-              } while (pageToken != null);
+              try {
+                writeModelChanges(getDriveService, Collections.singletonList(model), removed);
+              } catch (IOException e) {
+                e.printStackTrace();
+              }
             })
         .start();
+  }
+
+  /** Uploads downloaded and user-added models after sign-in. */
+  private void uploadLocalModels() {
+    Drive driveService = getDriveService();
+    if (driveService == null) return;
+    new Thread(
+            () -> {
+              List<Model> localModels = FileUtils.loadConfigJSONFromAsset(mActivity);
+              if (localModels == null) return;
+              List<Model> models = new ArrayList<>();
+              for (Model model : localModels) {
+                if (model.pathType == Model.PATH_TYPE.FILE
+                    || FileUtils.isUserModel(mActivity, model)) models.add(model);
+              }
+              try {
+                if (!models.isEmpty()) writeModelChanges(driveService, models, false);
+              } catch (IOException e) {
+                e.printStackTrace();
+              }
+            })
+        .start();
+  }
+
+  /** Applies model changes to the shared list on Drive. */
+  private void writeModelChanges(Drive driveService, List<Model> models, boolean removed)
+      throws IOException {
+    Gson gson = new GsonBuilder().create();
+    String folderId = findPlaygroundFolderId(driveService);
+    String configFileId = folderId != null ? findConfigFileId(driveService, folderId) : null;
+    List<Model> modelList;
+    if (configFileId != null) {
+      modelList = parseModelList(gson, readFile(driveService, configFileId));
+      // Never write over a list that couldn't be read.
+      if (modelList.isEmpty()) throw new IOException("Shared model list is unreadable");
+    } else {
+      // Drive has no list yet, so start from the local one.
+      modelList = new ArrayList<>();
+      List<Model> localModels = FileUtils.loadConfigJSONFromAsset(mActivity);
+      if (localModels != null) modelList.addAll(localModels);
+    }
+    FileUtils.restoreDownloadLinks(mActivity, modelList, false);
+    for (Model model : models) applyModelChange(gson, modelList, model, removed);
+    String modelListContent = gson.toJson(FileUtils.removeInvalidModels(modelList));
+
+    if (configFileId != null) updateModelListFile(modelListContent, configFileId);
+    else if (folderId != null) createModelListFile(modelListContent, folderId);
+    else createOpenBotFolder(modelListContent, null);
+  }
+
+  /** True when a Google account is signed in, so Drive can be used. */
+  public boolean isSignedIn() {
+    return getDriveService() != null;
+  }
+
+  /**
+   * Deletes a model for good from Drive: its entry in the shared config.json, then its file, which
+   * goes to the Drive trash.
+   *
+   * @param callback Called on the main thread with true when Drive is done, false when it couldn't
+   *     be changed.
+   */
+  public void deleteModelEverywhere(Model model, Consumer<Boolean> callback) {
+    Drive driveService = getDriveService();
+    if (driveService == null || model == null) {
+      callback.accept(false);
+      return;
+    }
+    Gson gson = new GsonBuilder().create();
+    new Thread(
+            () -> {
+              boolean isDone = false;
+              try {
+                String folderId = findPlaygroundFolderId(driveService);
+                String configFileId =
+                    folderId != null ? findConfigFileId(driveService, folderId) : null;
+                // With no shared list yet, there is nothing to delete in Drive.
+                if (configFileId == null) {
+                  isDone = true;
+                } else {
+                  List<Model> modelList =
+                      parseModelList(gson, readFile(driveService, configFileId));
+                  // Never write a list that couldn't be read.
+                  if (modelList.isEmpty()) throw new IOException("Shared model list is empty");
+                  String driveFileId = null;
+                  for (Iterator<Model> iterator = modelList.iterator(); iterator.hasNext(); ) {
+                    Model entry = iterator.next();
+                    if (!entry.name.equals(model.name)) continue;
+                    if (driveFileId == null)
+                      driveFileId = FileUtils.driveFileIdFromLink(entry.path);
+                    iterator.remove();
+                  }
+                  if (driveFileId == null) driveFileId = FileUtils.driveFileIdFromLink(model.path);
+                  ByteArrayContent content =
+                      ByteArrayContent.fromString("application/json", gson.toJson(modelList));
+                  driveService.files().update(configFileId, null, content).execute();
+                  isDone = true;
+                  // The list is saved, so the model file can go to the Drive trash.
+                  if (driveFileId != null) trashFile(driveService, driveFileId);
+                }
+              } catch (IOException e) {
+                Log.w(TAG, "Couldn't delete the model from Drive", e);
+              }
+              boolean result = isDone;
+              mActivity.runOnUiThread(() -> callback.accept(result));
+            })
+        .start();
+  }
+
+  private static void trashFile(Drive driveService, String fileId) {
+    try {
+      driveService.files().update(fileId, new File().setTrashed(true)).execute();
+    } catch (IOException e) {
+      Log.w(TAG, "Couldn't move the model file to the Drive trash", e);
+    }
+  }
+
+  /** Replaces, adds or removes the model with the same name in the list. */
+  private static void applyModelChange(
+      Gson gson, List<Model> modelList, Model model, boolean removed) {
+    Model newModel = gson.fromJson(gson.toJson(model), Model.class);
+    int maxId = 0;
+    for (int i = 0; i < modelList.size(); i++) {
+      Model oldModel = modelList.get(i);
+      if (!oldModel.name.equals(newModel.name)) {
+        maxId = Math.max(maxId, oldModel.id);
+        continue;
+      }
+      if (removed) {
+        // A model with a download link stays in the list, so other devices can still get it.
+        if (FileUtils.isWebLink(oldModel.path)) oldModel.setPathType(Model.PATH_TYPE.URL);
+        else modelList.remove(i);
+        return;
+      }
+      newModel.id = oldModel.id;
+      // Keep the download link, a local file path is no use on other devices.
+      if (!FileUtils.isWebLink(newModel.path) && FileUtils.isWebLink(oldModel.path))
+        newModel.setPath(oldModel.path);
+      modelList.set(i, newModel);
+      return;
+    }
+    if (removed) return;
+    newModel.id = maxId + 1;
+    modelList.add(newModel);
   }
 
   /**
@@ -674,62 +813,37 @@ public class GoogleServices extends Fragment {
     Gson gson = new GsonBuilder().setPrettyPrinting().create();
     new Thread(
             () -> {
-              String pageToken = null;
-              do {
-                try {
-                  if (driveService != null) {
-                    FileList result =
-                        driveService
-                            .files()
-                            .list()
-                            .setSpaces("drive")
-                            .setPageToken(pageToken)
-                            .setQ("trashed = false")
-                            .execute();
-                    List<File> driveProjectFiles = result.getFiles();
-                    String updatedModelList;
-                    for (File driveProjectFile : driveProjectFiles) {
-                      if (driveProjectFile.getName().equals("config.json")) {
-                        // Read the content of the file
-                        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-                        driveService
-                            .files()
-                            .get(driveProjectFile.getId())
-                            .executeMediaAndDownloadTo(outputStream);
-                        updatedModelList = outputStream.toString();
-
-                        List<Model> modelList =
-                            gson.fromJson(
-                                updatedModelList, new TypeToken<List<Model>>() {}.getType());
-
-                        for (int i = 0; i < modelList.size(); i++) {
-                          if (modelList.get(i).pathType == Model.PATH_TYPE.FILE
-                              && !FileUtils.checkFileExistence(mActivity, modelList.get(i).name)) {
-                            modelList.get(i).setPathType(Model.PATH_TYPE.URL);
-                          }
-                        }
-                        FileUtils.updateModelConfig(mActivity, mContext, modelList, false);
-                        mActivity.runOnUiThread(
-                            () -> {
-                              updateModelListAdapter.setItems(modelList);
-                              updateModelListAdapter.notifyDataSetChanged();
-                            });
-                        break;
+              try {
+                String folderId =
+                    driveService != null ? findPlaygroundFolderId(driveService) : null;
+                String configFileId =
+                    folderId != null ? findConfigFileId(driveService, folderId) : null;
+                if (configFileId != null) {
+                  List<Model> modelList =
+                      parseModelList(gson, readFile(driveService, configFileId));
+                  // Keep the local list when the Drive copy has no usable model.
+                  if (!modelList.isEmpty()) {
+                    for (int i = 0; i < modelList.size(); i++) {
+                      if (modelList.get(i).pathType == Model.PATH_TYPE.FILE
+                          && !FileUtils.checkFileExistence(mActivity, modelList.get(i).name)) {
+                        modelList.get(i).setPathType(Model.PATH_TYPE.URL);
                       }
                     }
-                    // Pause rotation animation and reset icon.
-                    rotation.pause();
-                    icon.setRotation(0f);
-
-                  } else {
-                    rotation.pause();
-                    icon.setRotation(0f);
+                    FileUtils.restoreDownloadLinks(mActivity, modelList, true);
+                    FileUtils.updateModelConfig(mActivity, mContext, modelList, false);
+                    mActivity.runOnUiThread(
+                        () -> {
+                          updateModelListAdapter.setItems(modelList);
+                          updateModelListAdapter.notifyDataSetChanged();
+                        });
                   }
-                } catch (IOException e) {
-                  e.printStackTrace();
-                  pageToken = null;
                 }
-              } while (pageToken != null);
+              } catch (IOException e) {
+                e.printStackTrace();
+              }
+              // Pause rotation animation and reset icon.
+              rotation.pause();
+              icon.setRotation(0f);
             })
         .start();
   }

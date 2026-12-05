@@ -61,6 +61,10 @@
     <string name="preview_resolution">预览分辨率</string>
     <string name="save_option">保存选项</string>
     <string name="file_available_body">已存在同名模型。是否要替换它？</string>
+    <string name="model_not_supported">此模型无法在 OpenBot 中运行。请使用自动驾驶、导航、MobileNet、EfficientDet、YOLOv4 或 YOLOv5 模型。</string>
+    <string name="model_delete_permanent_title">永久删除？</string>
+    <string name="model_delete_permanent_body">%1$s 将被永久删除。</string>
+    <string name="model_delete_failed">无法删除模型。请检查网络连接后重试。</string>
     <string name="file_available_title">找到文件</string>
     <string name="model_delete_body">确定要删除此模型吗？</string>
     <string name="model_delete_title">确认</string>
