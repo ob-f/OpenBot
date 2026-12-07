@@ -164,6 +164,11 @@ public class FileUtils {
     return true;
   }
 
+  /** True for a user model with no download link yet. */
+  public static boolean isLocalOnly(Activity activity, Model model) {
+    return !isWebLink(model.path) && isUserModel(activity, model);
+  }
+
   /** Returns the Drive file id of a link like https://drive.google.com/uc?id=ID&export=download. */
   public static String driveFileIdFromLink(String link) {
     if (link == null || !link.startsWith("https://drive.google.com")) return null;

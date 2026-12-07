@@ -94,9 +94,13 @@ public final class ModelFileCheck {
     if (image == null) return null;
     int width = image.shape[2];
     int height = image.shape[1];
+    if (width <= 0 || height <= 0) return null;
 
     // Driving models take the camera image plus a command (1 value) or a goal (3 values).
     if (inputs.size() == 2 && outputs.size() == 1) {
+      // Robot needs 2 outputs: left and right.
+      int[] control = outputs.get(0).shape;
+      if (control.length == 0 || control[control.length - 1] != 2) return null;
       TensorInfo extraInput = inputs.get(0) == image ? inputs.get(1) : inputs.get(0);
       int extraSize = extraInput.shape[extraInput.shape.length - 1];
       if (extraSize == 1) {

@@ -223,3 +223,5 @@
 "deleteModelPermanentTitle" = "हमेशा के लिए हटाएं?";
 "deleteModelPermanentMessageFormat" = "%@ हमेशा के लिए हटा दिया जाएगा।";
 "deleteModelFailed" = "मॉडल हटाया नहीं जा सका। अपना इंटरनेट कनेक्शन जांचें और फिर से कोशिश करें।";
+"deleteModelSignIn" = "इस मॉडल को अपने सभी डिवाइस से हटाने के लिए Google से साइन इन करें।";
+"modelNameTaken" = "इस नाम का मॉडल पहले से मौजूद है। कोई दूसरा नाम चुनें।";

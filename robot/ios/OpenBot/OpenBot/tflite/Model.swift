@@ -74,6 +74,14 @@ extension ModelItem {
 
     private static let pathTypes: Set<String> = ["URL", "ASSET", "FILE"]
 
+    /// True for sizes like 256x96.
+    static func isValidInputSize(_ inputSize: String) -> Bool {
+        let size = inputSize.split(separator: "x", omittingEmptySubsequences: false)
+        return size.count == 2 && size.allSatisfy { part in
+            part.count <= 5 && part.allSatisfy { $0.isASCII && $0.isNumber } && (Int(part) ?? 0) > 0
+        }
+    }
+
     /// Decodes one entry, maps names from older iOS builds, and rejects entries the apps can't use.
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -91,6 +99,9 @@ extension ModelItem {
             throw DecodingError.dataCorruptedError(forKey: .name, in: container, debugDescription: "Empty model name")
         }
         let inputSize = try container.decode(String.self, forKey: .inputSize)
+        guard ModelItem.isValidInputSize(inputSize) else {
+            throw DecodingError.dataCorruptedError(forKey: .inputSize, in: container, debugDescription: "Bad inputSize \(inputSize)")
+        }
         self.init(id: try container.decode(Int.self, forKey: .id),
                   class: classType.rawValue,
                   type: type.rawValue,
@@ -102,9 +113,14 @@ extension ModelItem {
 
     /// Decodes a model list and skips bad entries instead of failing the whole list.
     static func decodeList(from data: Data) -> [ModelItem] {
+        decodeReadableList(from: data) ?? []
+    }
+
+    /// Like decodeList, but nil if unreadable.
+    static func decodeReadableList(from data: Data) -> [ModelItem]? {
         guard let entries = try? JSONDecoder().decode([LossyModelItem].self, from: data) else {
             print("config.json is not a readable model list")
-            return []
+            return nil
         }
         let items = entries.compactMap { $0.item }
         if items.count < entries.count {
@@ -314,7 +330,7 @@ struct ModelFileCheck {
 
     /// Applies the rules to the model inputs and outputs; returns nil when unsupported.
     static func check(inputs: [(name: String, shape: [Int])], outputs: [(name: String, shape: [Int])]) -> ModelFileCheck? {
-        guard let image = inputs.first(where: { $0.shape.count == 4 }) else {
+        guard let image = inputs.first(where: { $0.shape.count == 4 }), image.shape[1] > 0, image.shape[2] > 0 else {
             return nil
         }
         func settings(_ type: TYPE, _ classes: [CLASS]) -> ModelFileCheck {
@@ -326,6 +342,10 @@ struct ModelFileCheck {
 
         // Driving models take the camera image plus a command (1 value) or a goal (3 values).
         if inputs.count == 2 && outputs.count == 1 {
+            // Robot needs 2 outputs: left and right.
+            guard outputs[0].shape.last == 2 else {
+                return nil
+            }
             let extraInput = inputs[0].shape.count == 4 ? inputs[1] : inputs[0]
             switch extraInput.shape.last {
             case 1: return settings(.AUTOPILOT, [.AUTOPILOT_F])

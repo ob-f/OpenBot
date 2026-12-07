@@ -464,7 +464,12 @@ class ModelManagementTable: UITableViewController {
     /// Deletes a model the user added from Google Drive and the shared list, then from this phone.
     func deleteModelEverywhere(_ model: ModelItem) {
         guard Authentication.googleAuthentication.googleSignIn.currentUser != nil else {
-            deleteModelFromPhone(model)
+            // Synced models need sign-in, else a sync brings them back.
+            if Common.isLocalOnly(model) {
+                deleteModelFromPhone(model)
+            } else {
+                showMessage(Strings.deleteModelSignIn)
+            }
             return
         }
         // This phone keeps the model until Drive is done, otherwise the next sync would bring it back.

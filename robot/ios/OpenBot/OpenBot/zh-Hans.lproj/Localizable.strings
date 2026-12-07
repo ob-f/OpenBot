@@ -223,3 +223,5 @@
 "deleteModelPermanentTitle" = "永久删除？";
 "deleteModelPermanentMessageFormat" = "%@ 将被永久删除。";
 "deleteModelFailed" = "无法删除模型。请检查网络连接后重试。";
+"deleteModelSignIn" = "请使用 Google 登录，以便从所有设备中删除此模型。";
+"modelNameTaken" = "已存在同名模型。请选择其他名称。";

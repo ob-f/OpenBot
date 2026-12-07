@@ -223,3 +223,5 @@
 "deleteModelPermanentTitle" = "Endgültig löschen?";
 "deleteModelPermanentMessageFormat" = "%@ wird endgültig gelöscht.";
 "deleteModelFailed" = "Das Modell konnte nicht gelöscht werden. Prüfe deine Internetverbindung und versuche es erneut.";
+"deleteModelSignIn" = "Melde dich mit Google an, um dieses Modell von allen deinen Geräten zu löschen.";
+"modelNameTaken" = "Es gibt bereits ein Modell mit diesem Namen. Wähle einen anderen Namen.";

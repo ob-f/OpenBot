@@ -65,6 +65,8 @@
     <string name="model_delete_permanent_title">永久删除？</string>
     <string name="model_delete_permanent_body">%1$s 将被永久删除。</string>
     <string name="model_delete_failed">无法删除模型。请检查网络连接后重试。</string>
+    <string name="model_delete_sign_in">请使用 Google 登录，以便从所有设备中删除此模型。</string>
+    <string name="model_name_taken">已存在同名模型。请选择其他名称。</string>
     <string name="file_available_title">找到文件</string>
     <string name="model_delete_body">确定要删除此模型吗？</string>
     <string name="model_delete_title">确认</string>

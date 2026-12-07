@@ -22,6 +22,7 @@ import com.google.api.services.drive.Drive;
 import com.google.api.services.drive.DriveScopes;
 import com.google.api.services.drive.model.File;
 import com.google.api.services.drive.model.FileList;
+import com.google.api.services.drive.model.Permission;
 import com.google.common.reflect.TypeToken;
 import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.FirebaseAuth;
@@ -61,6 +62,8 @@ public class GoogleServices extends Fragment {
   // Set up logging tag for debugging purposes
   private ModelAdapter adapter;
   private static final String TAG = "GoogleServices";
+  // One change at a time, so they don't overwrite each other.
+  private static final ExecutorService MODEL_SYNC = Executors.newSingleThreadExecutor();
   private final Activity mActivity;
   private final Context mContext;
   private final GoogleSignInCallback mCallback;
@@ -505,15 +508,15 @@ public class GoogleServices extends Fragment {
     return outputStream.toString();
   }
 
-  /** Parses the Drive model list; unreadable or invalid entries are dropped. */
+  /** Parses the Drive list; null if unreadable. */
   private static List<Model> parseModelList(Gson gson, String json) {
     try {
-      return FileUtils.removeInvalidModels(
-          gson.fromJson(json, new TypeToken<List<Model>>() {}.getType()));
+      List<Model> models = gson.fromJson(json, new TypeToken<List<Model>>() {}.getType());
+      if (models != null) return FileUtils.removeInvalidModels(models);
     } catch (JsonParseException e) {
-      Log.w(TAG, "Drive config.json is unreadable, keeping the local list", e);
-      return new ArrayList<>();
+      Log.w(TAG, "Drive config.json is unreadable", e);
     }
+    return null;
   }
 
   /**
@@ -526,38 +529,35 @@ public class GoogleServices extends Fragment {
     Drive getDriveService = getDriveService();
     if (getDriveService == null || model == null) return;
 
-    // Start a new thread to perform the Drive API operations.
-    new Thread(
-            () -> {
-              try {
-                writeModelChanges(getDriveService, Collections.singletonList(model), removed);
-              } catch (IOException e) {
-                e.printStackTrace();
-              }
-            })
-        .start();
+    MODEL_SYNC.execute(
+        () -> {
+          try {
+            writeModelChanges(getDriveService, Collections.singletonList(model), removed);
+          } catch (IOException e) {
+            e.printStackTrace();
+          }
+        });
   }
 
-  /** Uploads downloaded and user-added models after sign-in. */
+  /** Uploads models added while signed out. */
   private void uploadLocalModels() {
     Drive driveService = getDriveService();
     if (driveService == null) return;
-    new Thread(
-            () -> {
-              List<Model> localModels = FileUtils.loadConfigJSONFromAsset(mActivity);
-              if (localModels == null) return;
-              List<Model> models = new ArrayList<>();
-              for (Model model : localModels) {
-                if (model.pathType == Model.PATH_TYPE.FILE
-                    || FileUtils.isUserModel(mActivity, model)) models.add(model);
-              }
-              try {
-                if (!models.isEmpty()) writeModelChanges(driveService, models, false);
-              } catch (IOException e) {
-                e.printStackTrace();
-              }
-            })
-        .start();
+    MODEL_SYNC.execute(
+        () -> {
+          List<Model> localModels = FileUtils.loadConfigJSONFromAsset(mActivity);
+          if (localModels == null) return;
+          List<Model> models = new ArrayList<>();
+          // Skip models already on Drive, else deleted ones come back.
+          for (Model model : localModels) {
+            if (FileUtils.isLocalOnly(mActivity, model)) models.add(model);
+          }
+          try {
+            if (!models.isEmpty()) writeModelChanges(driveService, models, false);
+          } catch (IOException e) {
+            e.printStackTrace();
+          }
+        });
   }
 
   /** Applies model changes to the shared list on Drive. */
@@ -570,7 +570,7 @@ public class GoogleServices extends Fragment {
     if (configFileId != null) {
       modelList = parseModelList(gson, readFile(driveService, configFileId));
       // Never write over a list that couldn't be read.
-      if (modelList.isEmpty()) throw new IOException("Shared model list is unreadable");
+      if (modelList == null) throw new IOException("Shared model list is unreadable");
     } else {
       // Drive has no list yet, so start from the local one.
       modelList = new ArrayList<>();
@@ -578,12 +578,79 @@ public class GoogleServices extends Fragment {
       if (localModels != null) modelList.addAll(localModels);
     }
     FileUtils.restoreDownloadLinks(mActivity, modelList, false);
-    for (Model model : models) applyModelChange(gson, modelList, model, removed);
-    String modelListContent = gson.toJson(FileUtils.removeInvalidModels(modelList));
+    if (folderId == null) folderId = createPlaygroundFolder(driveService);
+    for (Model model : models) {
+      Model change = model;
+      // Upload the file first so other phones can download it.
+      if (!removed && FileUtils.isLocalOnly(mActivity, model)) {
+        String link = uploadModelFile(driveService, folderId, modelList, model);
+        if (link == null) continue;
+        saveLocalLink(model.name, link);
+        change = gson.fromJson(gson.toJson(model), Model.class);
+        change.setPath(link);
+      }
+      applyModelChange(gson, modelList, change, removed);
+    }
+    // Skip models other phones can't download.
+    modelList.removeIf(model -> FileUtils.isLocalOnly(mActivity, model));
+    ByteArrayContent content =
+        ByteArrayContent.fromString(
+            "application/json", gson.toJson(FileUtils.removeInvalidModels(modelList)));
+    if (configFileId != null) driveService.files().update(configFileId, null, content).execute();
+    else
+      driveService
+          .files()
+          .create(
+              new File().setName("config.json").setParents(Collections.singletonList(folderId)),
+              content)
+          .execute();
+  }
 
-    if (configFileId != null) updateModelListFile(modelListContent, configFileId);
-    else if (folderId != null) createModelListFile(modelListContent, folderId);
-    else createOpenBotFolder(modelListContent, null);
+  private static String createPlaygroundFolder(Drive driveService) throws IOException {
+    File folder =
+        new File().setName("openBot-Playground").setMimeType("application/vnd.google-apps.folder");
+    return driveService.files().create(folder).setFields("id").execute().getId();
+  }
+
+  /** Uploads the model file; returns its link or null. */
+  private String uploadModelFile(
+      Drive driveService, String folderId, List<Model> modelList, Model model) {
+    for (Model entry : modelList) {
+      if (entry.name.equals(model.name) && FileUtils.isWebLink(entry.path)) return entry.path;
+    }
+    java.io.File modelFile = new java.io.File(model.path != null ? model.path : "");
+    if (!modelFile.isFile()) modelFile = new java.io.File(mActivity.getFilesDir(), model.name);
+    if (!modelFile.isFile()) return null;
+    try {
+      File metadata =
+          new File().setName(model.name).setParents(Collections.singletonList(folderId));
+      String fileId =
+          driveService
+              .files()
+              .create(metadata, new FileContent("application/octet-stream", modelFile))
+              .setFields("id")
+              .execute()
+              .getId();
+      // Public link, so phones can download without sign-in.
+      driveService
+          .permissions()
+          .create(fileId, new Permission().setType("anyone").setRole("reader"))
+          .execute();
+      return "https://drive.google.com/uc?id=" + fileId + "&export=download";
+    } catch (IOException e) {
+      Log.w(TAG, "Couldn't upload the model file", e);
+      return null;
+    }
+  }
+
+  /** Saves the link locally so the file isn't uploaded again. */
+  private void saveLocalLink(String name, String link) {
+    List<Model> localModels = FileUtils.loadConfigJSONFromAsset(mActivity);
+    if (localModels == null) return;
+    for (Model localModel : localModels) {
+      if (localModel.name.equals(name)) localModel.setPath(link);
+    }
+    FileUtils.updateModelConfig(mActivity, mContext, localModels, false);
   }
 
   /** True when a Google account is signed in, so Drive can be used. */
@@ -605,44 +672,59 @@ public class GoogleServices extends Fragment {
       return;
     }
     Gson gson = new GsonBuilder().create();
-    new Thread(
-            () -> {
-              boolean isDone = false;
-              try {
-                String folderId = findPlaygroundFolderId(driveService);
-                String configFileId =
-                    folderId != null ? findConfigFileId(driveService, folderId) : null;
-                // With no shared list yet, there is nothing to delete in Drive.
-                if (configFileId == null) {
-                  isDone = true;
-                } else {
-                  List<Model> modelList =
-                      parseModelList(gson, readFile(driveService, configFileId));
-                  // Never write a list that couldn't be read.
-                  if (modelList.isEmpty()) throw new IOException("Shared model list is empty");
-                  String driveFileId = null;
-                  for (Iterator<Model> iterator = modelList.iterator(); iterator.hasNext(); ) {
-                    Model entry = iterator.next();
-                    if (!entry.name.equals(model.name)) continue;
-                    if (driveFileId == null)
-                      driveFileId = FileUtils.driveFileIdFromLink(entry.path);
-                    iterator.remove();
-                  }
-                  if (driveFileId == null) driveFileId = FileUtils.driveFileIdFromLink(model.path);
-                  ByteArrayContent content =
-                      ByteArrayContent.fromString("application/json", gson.toJson(modelList));
-                  driveService.files().update(configFileId, null, content).execute();
-                  isDone = true;
-                  // The list is saved, so the model file can go to the Drive trash.
-                  if (driveFileId != null) trashFile(driveService, driveFileId);
-                }
-              } catch (IOException e) {
-                Log.w(TAG, "Couldn't delete the model from Drive", e);
+    MODEL_SYNC.execute(
+        () -> {
+          boolean isDone = false;
+          try {
+            String folderId = findPlaygroundFolderId(driveService);
+            String configFileId =
+                folderId != null ? findConfigFileId(driveService, folderId) : null;
+            // With no shared list yet, there is nothing to delete in Drive.
+            if (configFileId == null) {
+              isDone = true;
+            } else {
+              List<Model> modelList = parseModelList(gson, readFile(driveService, configFileId));
+              // Never write a list that couldn't be read.
+              if (modelList == null) throw new IOException("Shared model list is unreadable");
+              String driveFileId = null;
+              for (Iterator<Model> iterator = modelList.iterator(); iterator.hasNext(); ) {
+                Model entry = iterator.next();
+                if (!entry.name.equals(model.name)) continue;
+                if (driveFileId == null) driveFileId = FileUtils.driveFileIdFromLink(entry.path);
+                iterator.remove();
               }
-              boolean result = isDone;
-              mActivity.runOnUiThread(() -> callback.accept(result));
-            })
-        .start();
+              if (driveFileId == null) driveFileId = FileUtils.driveFileIdFromLink(model.path);
+              ByteArrayContent content =
+                  ByteArrayContent.fromString("application/json", gson.toJson(modelList));
+              driveService.files().update(configFileId, null, content).execute();
+              isDone = true;
+              // The list is saved, so the model file can go to the Drive trash.
+              if (driveFileId != null) trashFile(driveService, driveFileId);
+            }
+          } catch (IOException e) {
+            Log.w(TAG, "Couldn't delete the model from Drive", e);
+          }
+          boolean result = isDone;
+          mActivity.runOnUiThread(() -> callback.accept(result));
+        });
+  }
+
+  /** Keeps this phone's models that aren't on Drive yet. */
+  private void keepLocalOnlyModels(List<Model> modelList) {
+    List<Model> localModels = FileUtils.loadConfigJSONFromAsset(mActivity);
+    if (localModels == null) return;
+    for (Model localModel : localModels) {
+      if (!FileUtils.isLocalOnly(mActivity, localModel)) continue;
+      boolean isOnDrive = false;
+      int maxId = 0;
+      for (Model model : modelList) {
+        isOnDrive |= model.name.equals(localModel.name);
+        maxId = Math.max(maxId, model.id);
+      }
+      if (isOnDrive) continue;
+      localModel.id = maxId + 1;
+      modelList.add(localModel);
+    }
   }
 
   private static void trashFile(Drive driveService, String fileId) {
@@ -822,7 +904,7 @@ public class GoogleServices extends Fragment {
                   List<Model> modelList =
                       parseModelList(gson, readFile(driveService, configFileId));
                   // Keep the local list when the Drive copy has no usable model.
-                  if (!modelList.isEmpty()) {
+                  if (modelList != null && !modelList.isEmpty()) {
                     for (int i = 0; i < modelList.size(); i++) {
                       if (modelList.get(i).pathType == Model.PATH_TYPE.FILE
                           && !FileUtils.checkFileExistence(mActivity, modelList.get(i).name)) {
@@ -830,6 +912,7 @@ public class GoogleServices extends Fragment {
                       }
                     }
                     FileUtils.restoreDownloadLinks(mActivity, modelList, true);
+                    keepLocalOnlyModels(modelList);
                     FileUtils.updateModelConfig(mActivity, mContext, modelList, false);
                     mActivity.runOnUiThread(
                         () -> {

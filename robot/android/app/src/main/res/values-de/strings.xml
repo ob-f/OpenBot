@@ -65,6 +65,8 @@
     <string name="model_delete_permanent_title">Endgültig löschen?</string>
     <string name="model_delete_permanent_body">%1$s wird endgültig gelöscht.</string>
     <string name="model_delete_failed">Das Modell konnte nicht gelöscht werden. Prüfe deine Internetverbindung und versuche es erneut.</string>
+    <string name="model_delete_sign_in">Melde dich mit Google an, um dieses Modell von allen deinen Geräten zu löschen.</string>
+    <string name="model_name_taken">Es gibt bereits ein Modell mit diesem Namen. Wähle einen anderen Namen.</string>
     <string name="file_available_title">Datei gefunden</string>
     <string name="model_delete_body">Möchten Sie dieses Modell wirklich löschen?</string>
     <string name="model_delete_title">Bestätigen</string>

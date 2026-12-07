@@ -176,8 +176,7 @@ class BottomSheet: UIViewController, UITableViewDataSource, UITableViewDelegate,
             url.stopAccessingSecurityScopedResource()
         }
         // Check a temporary copy; the model is added to the app only on Done.
-        let checkURL = FileManager.default.temporaryDirectory.appendingPathComponent("model_check.tflite")
-        try? FileManager.default.removeItem(at: checkURL)
+        let checkURL = FileManager.default.temporaryDirectory.appendingPathComponent("model_check_\(UUID().uuidString).tflite")
         let modelName = url.lastPathComponent.firstIndex(of: ".").map { String(url.lastPathComponent.prefix(upTo: $0)) } ?? url.lastPathComponent
         guard (try? FileManager.default.copyItem(at: url, to: checkURL)) != nil else {
             showMessage(Strings.modelNotSupported)

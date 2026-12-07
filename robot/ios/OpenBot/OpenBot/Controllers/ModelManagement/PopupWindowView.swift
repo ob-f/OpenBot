@@ -337,12 +337,6 @@ class popupWindowView: UIView {
     /// handler when tapped on the save/done button.
     @objc func onDoneBtnTap(_ sender: UIButton) throws {
         let documentsURL = FileManager.getDocumentsDirectory()
-        if let pickedFileURL = pickedFileURL {
-            // The checked file is added to the app only now.
-            let modelURL = documentsURL.appendingPathComponent(model.name)
-            try? FileManager.default.removeItem(at: modelURL)
-            try FileManager.default.moveItem(at: pickedFileURL, to: modelURL)
-        }
         // Models that ship with the app keep their name; a renamed model of the user keeps its file
         // and leaves its old name in the shared list.
         let isEditing = pathType.isEmpty
@@ -350,8 +344,23 @@ class popupWindowView: UIView {
             model.name = originalName
         }
         let isRenamed = isEditing && model.name != originalName
-        if isRenamed {
-            try? FileManager.default.moveItem(at: documentsURL.appendingPathComponent(originalName), to: documentsURL.appendingPathComponent(model.name))
+        if (!isEditing || isRenamed) && Common.loadAllModelItems().contains(where: { $0.name == model.name }) {
+            var topController = window?.rootViewController
+            while let presented = topController?.presentedViewController {
+                topController = presented
+            }
+            topController?.showMessage(Strings.modelNameTaken)
+            return
+        }
+        if let pickedFileURL = pickedFileURL {
+            // The checked file is added to the app only now.
+            let modelURL = documentsURL.appendingPathComponent(model.name)
+            try? FileManager.default.removeItem(at: modelURL)
+            try FileManager.default.moveItem(at: pickedFileURL, to: modelURL)
+        }
+        let oldFileURL = documentsURL.appendingPathComponent(originalName)
+        if isRenamed && FileManager.default.fileExists(atPath: oldFileURL.path) {
+            try FileManager.default.moveItem(at: oldFileURL, to: documentsURL.appendingPathComponent(model.name))
         }
         let allModels = Common.modifyModels(modelAddress: modelAddress, model: model, widthOfModel: widthOfModel, heightOfModel: heightOfModel)
         try Common.saveConfigFileToDocument(modelItems: allModels);

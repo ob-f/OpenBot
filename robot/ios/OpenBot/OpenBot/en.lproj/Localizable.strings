@@ -223,3 +223,5 @@
 "deleteModelPermanentTitle" = "Delete permanently?";
 "deleteModelPermanentMessageFormat" = "%@ will be permanently deleted.";
 "deleteModelFailed" = "Couldn't delete the model. Check your internet connection and try again.";
+"deleteModelSignIn" = "Sign in with Google to delete this model from all your devices.";
+"modelNameTaken" = "A model with this name already exists. Choose another name.";

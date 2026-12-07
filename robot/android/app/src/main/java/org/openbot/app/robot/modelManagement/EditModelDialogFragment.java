@@ -8,6 +8,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.ArrayAdapter;
+import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.DialogFragment;
@@ -100,7 +101,12 @@ public class EditModelDialogFragment extends DialogFragment {
 
     binding.btnSubmit.setOnClickListener(
         v -> {
-          model.setName(binding.name.getText().toString() + ".tflite");
+          String newName = binding.name.getText().toString() + ".tflite";
+          if (isNameTaken(newName)) {
+            Toast.makeText(requireContext(), R.string.model_name_taken, Toast.LENGTH_LONG).show();
+            return;
+          }
+          model.setName(newName);
           model.setType(type);
           model.setClassType(classes.get(binding.classSpinner.getSelectedItemPosition()));
           model.setInputSize(width + "x" + height);
@@ -108,6 +114,17 @@ public class EditModelDialogFragment extends DialogFragment {
           dismiss();
         });
     binding.dismiss.setOnClickListener(v -> dismiss());
+  }
+
+  /** True if another model already has this name. */
+  private boolean isNameTaken(String name) {
+    List<Model> models = FileUtils.loadConfigJSONFromAsset(requireActivity());
+    if (models == null) return false;
+    for (Model other : models) {
+      boolean isSameModel = other.id.equals(model.id) && other.name.equals(model.getName());
+      if (other.name.equals(name) && !isSameModel) return true;
+    }
+    return false;
   }
 
   @Override

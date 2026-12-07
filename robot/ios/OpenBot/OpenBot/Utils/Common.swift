@@ -169,6 +169,11 @@ class Common {
         return !bundledModels.isEmpty && !bundledModels.contains { $0.name == name }
     }
 
+    /// True for a user model with no download link yet.
+    static func isLocalOnly(_ model: ModelItem) -> Bool {
+        !model.path.hasPrefix("http") && isUserModel(name: model.name)
+    }
+
     /// The name shown in the model list: the file name up to the first ".".
     static func displayName(of model: ModelItem) -> String {
         model.name.firstIndex(of: ".").map { String(model.name.prefix(upTo: $0)) } ?? model.name

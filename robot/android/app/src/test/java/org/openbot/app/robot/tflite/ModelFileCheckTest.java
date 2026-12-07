@@ -1,7 +1,9 @@
 package org.openbot.app.robot.tflite;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -112,10 +114,29 @@ public class ModelFileCheckTest {
         ModelFileCheck.check(
             Collections.singletonList(tensor("input", 1, 224, 224, 3)),
             Arrays.asList(tensor("a", 1), tensor("b", 1), tensor("c", 1))));
+    // Driving model with one control value instead of two.
+    assertNull(
+        ModelFileCheck.check(
+            Arrays.asList(tensor("cmd_input", 1, 1), tensor("img_input", 1, 96, 256, 3)),
+            Collections.singletonList(tensor("Identity", 1, 1))));
+    // Image size not fixed.
+    assertNull(
+        ModelFileCheck.check(
+            Collections.singletonList(tensor("input", 1, -1, -1, 3)),
+            Collections.singletonList(tensor("output0", 1, 6300, 85))));
     // No image input.
     assertNull(
         ModelFileCheck.check(
             Collections.singletonList(tensor("x", 1, 10)),
             Collections.singletonList(tensor("y", 1, 2))));
+  }
+
+  @Test
+  public void inputSizeNeedsTwoPositiveNumbers() {
+    assertTrue(Model.isValidInputSize("256x96"));
+    assertFalse(Model.isValidInputSize("300"));
+    assertFalse(Model.isValidInputSize("0x96"));
+    assertFalse(Model.isValidInputSize("256x"));
+    assertFalse(Model.isValidInputSize(null));
   }
 }

@@ -67,8 +67,8 @@ class Authentication {
             Auth.auth().signIn(with: credential) { result, error in
             }
             NotificationCenter.default.post(name: .googleSignIn, object: nil)
-            // Upload downloaded and user-added models.
-            self.updateModelListFile(models: Common.loadAllModelItems().filter { $0.pathType == "FILE" || Common.isUserModel(name: $0.name) })
+            // Upload only models not on Drive yet, so deleted ones don't come back.
+            self.updateModelListFile(models: Common.loadAllModelItems().filter { Common.isLocalOnly($0) })
             let userIdToken = user?.accessToken
             self.userToken = userIdToken?.tokenString ?? ""
             let userFirstName = user?.profile?.givenName ?? ""
@@ -478,7 +478,7 @@ class Authentication {
        - fileData:
        - folderId:
      */
-    func uploadFileToDrive(fileData: Data, folderId: String) {
+    func uploadFileToDrive(fileData: Data, folderId: String, completion: (() -> Void)? = nil) {
         let service: GTLRDriveService = GTLRDriveService()
         let signIn = googleSignIn.currentUser
         service.authorizer = signIn?.fetcherAuthorizer
@@ -491,10 +491,10 @@ class Authentication {
         service.uploadProgressBlock = { _, totalBytesUploaded, totalBytesExpectedToUpload in
         }
         service.executeQuery(query) { _, result, error in
-            guard error == nil else {
-                print(error!.localizedDescription)
-                return
+            if let error = error {
+                print(error.localizedDescription)
             }
+            completion?()
         }
     }
 
@@ -525,40 +525,144 @@ class Authentication {
         guard googleSignIn.currentUser != nil, !(models.isEmpty && removedNames.isEmpty) else {
             return
         }
-        checkFolderExistsInDrive { folderID in
-            if folderID != "" {
+        Authentication.runModelSync { done in
+            self.checkFolderExistsInDrive { folderID in
+                guard folderID != "" else {
+                    done()
+                    return
+                }
                 self.findConfigFileId { fileId, error in
                     if let error = error {
                         print("error while getting json file::", error)
+                        done()
                         return
                     }
                     guard let fileId = fileId else {
                         // Drive has no list yet, so start from the local one.
-                        let allModels = Authentication.applyModelChanges(to: Common.loadAllModelItems(), models: models, removedNames: removedNames)
-                        if let data = Authentication.encodeModels(allModels) {
-                            self.uploadFileToDrive(fileData: data, folderId: folderID)
+                        self.withDriveLinks(models, driveModels: [], folderId: folderID) { models in
+                            let allModels = Authentication.applyModelChanges(to: Common.loadAllModelItems(), models: models, removedNames: removedNames)
+                            guard let data = Authentication.encodeModels(allModels) else {
+                                done()
+                                return
+                            }
+                            self.uploadFileToDrive(fileData: data, folderId: folderID, completion: done)
                         }
                         return
                     }
                     self.downloadFile(withId: fileId, accessToken: self.googleSignIn.currentUser?.accessToken.tokenString ?? "") { data, error in
                         if let error = error {
                             print(error)
+                            done()
                             return
                         }
-                        let driveModels = data.map { ModelItem.decodeList(from: $0) } ?? []
                         // Never write over a list that couldn't be read.
-                        guard !driveModels.isEmpty else {
+                        guard let driveModels = data.flatMap({ ModelItem.decodeReadableList(from: $0) }) else {
                             print("Drive config.json is unreadable, not updating it")
+                            done()
                             return
                         }
-                        let allModels = Authentication.applyModelChanges(to: driveModels, models: models, removedNames: removedNames)
-                        if let data = Authentication.encodeModels(allModels) {
-                            self.updateFileInDrive(fileData: data, fileId: fileId)
+                        self.withDriveLinks(models, driveModels: driveModels, folderId: folderID) { models in
+                            let allModels = Authentication.applyModelChanges(to: driveModels, models: models, removedNames: removedNames)
+                            guard let data = Authentication.encodeModels(allModels) else {
+                                done()
+                                return
+                            }
+                            self.updateFileInDrive(fileData: data, fileId: fileId) { _ in
+                                done()
+                            }
                         }
                     }
                 }
             }
         }
+    }
+
+    // One change at a time, so they don't overwrite each other.
+    private static let modelSyncQueue = DispatchQueue(label: "openbot.modelSync")
+
+    /// Runs one model list change at a time.
+    static func runModelSync(_ work: @escaping (@escaping () -> Void) -> Void) {
+        modelSyncQueue.async {
+            let semaphore = DispatchSemaphore(value: 0)
+            DispatchQueue.main.async {
+                work { semaphore.signal() }
+            }
+            semaphore.wait()
+        }
+    }
+
+    /// Uploads local-only model files and returns the models with their links.
+    private func withDriveLinks(_ models: [ModelItem], driveModels: [ModelItem], folderId: String, completion: @escaping ([ModelItem]) -> Void) {
+        var result = models
+        let group = DispatchGroup()
+        for (index, model) in models.enumerated() where Common.isLocalOnly(model) {
+            group.enter()
+            let setLink = { (link: String?) in
+                if let link = link {
+                    result[index].path = link
+                    result[index].pathType = "FILE"
+                    Authentication.saveLocalLink(name: model.name, link: link)
+                }
+                group.leave()
+            }
+            // Already on Drive, reuse its link.
+            if let link = driveModels.first(where: { $0.name == model.name && $0.path.hasPrefix("http") })?.path {
+                setLink(link)
+            } else {
+                uploadModelFile(model, folderId: folderId, completion: setLink)
+            }
+        }
+        group.notify(queue: .main) {
+            completion(result)
+        }
+    }
+
+    /// Uploads the model file; returns its link or nil.
+    private func uploadModelFile(_ model: ModelItem, folderId: String, completion: @escaping (String?) -> Void) {
+        let fileURL = FileManager.getDocumentsDirectory().appendingPathComponent(model.name)
+        guard let fileData = try? Data(contentsOf: fileURL) else {
+            completion(nil)
+            return
+        }
+        let metadata = GTLRDrive_File()
+        metadata.name = model.name
+        metadata.parents = [folderId]
+        let uploadParameters = GTLRUploadParameters(data: fileData, mimeType: "application/octet-stream")
+        let query = GTLRDriveQuery_FilesCreate.query(withObject: metadata, uploadParameters: uploadParameters)
+        service.executeQuery(query) { _, result, error in
+            guard error == nil, let fileId = (result as? GTLRDrive_File)?.identifier else {
+                print("Couldn't upload the model file:", error?.localizedDescription ?? "")
+                completion(nil)
+                return
+            }
+            // Public link, so phones can download without sign-in.
+            let permission = GTLRDrive_Permission()
+            permission.type = "anyone"
+            permission.role = "reader"
+            let shareQuery = GTLRDriveQuery_PermissionsCreate.query(withObject: permission, fileId: fileId)
+            self.service.executeQuery(shareQuery) { _, _, error in
+                guard error == nil else {
+                    print("Couldn't share the model file:", error!.localizedDescription)
+                    completion(nil)
+                    return
+                }
+                completion("https://drive.google.com/uc?id=\(fileId)&export=download")
+            }
+        }
+    }
+
+    /// Saves the link locally so the file isn't uploaded again.
+    static func saveLocalLink(name: String, link: String) {
+        let models = Common.loadAllModelItems().map { model -> ModelItem in
+            guard model.name == name else {
+                return model
+            }
+            var linkedModel = model
+            linkedModel.path = link
+            linkedModel.pathType = "FILE"
+            return linkedModel
+        }
+        try? Common.saveConfigFileToDocument(modelItems: models)
     }
 
     /**
@@ -568,6 +672,15 @@ class Authentication {
        - completion: called with true when Drive is done, false when it couldn't be changed
      */
     func deleteModelEverywhere(_ model: ModelItem, completion: @escaping (Bool) -> Void) {
+        Authentication.runModelSync { done in
+            self.deleteFromDrive(model) { isDone in
+                completion(isDone)
+                done()
+            }
+        }
+    }
+
+    private func deleteFromDrive(_ model: ModelItem, completion: @escaping (Bool) -> Void) {
         findConfigFileId { fileId, error in
             if error != nil {
                 completion(false)
@@ -579,9 +692,8 @@ class Authentication {
                 return
             }
             self.downloadFile(withId: fileId, accessToken: self.googleSignIn.currentUser?.accessToken.tokenString ?? "") { data, error in
-                var driveModels = data.map { ModelItem.decodeList(from: $0) } ?? []
                 // Never write a list that couldn't be read.
-                guard error == nil, !driveModels.isEmpty else {
+                guard error == nil, var driveModels = data.flatMap({ ModelItem.decodeReadableList(from: $0) }) else {
                     completion(false)
                     return
                 }
@@ -646,7 +758,8 @@ class Authentication {
                 result.append(model)
             }
         }
-        return result
+        // Skip models other phones can't download.
+        return result.filter { !Common.isLocalOnly($0) }
     }
 
     /**
@@ -699,12 +812,18 @@ class Authentication {
                             print("Drive config.json has no valid models, keeping the local list")
                             return
                         }
+                        // Keep this phone's models that aren't on Drive yet.
+                        var allItems = items
+                        for var localModel in Common.loadAllModelItems() where Common.isLocalOnly(localModel) && !allItems.contains(where: { $0.name == localModel.name }) {
+                            localModel.id = (allItems.map { $0.id }.max() ?? 0) + 1
+                            allItems.append(localModel)
+                        }
 
                         let fileURL = documentDirectoryURL.appendingPathComponent("config.json")
 
                         do {
                             // Save only the valid entries, with names both apps read.
-                            try JSONEncoder().encode(items).write(to: fileURL)
+                            try JSONEncoder().encode(allItems).write(to: fileURL)
                             print("File saved at path: \(fileURL.path)")
 
                         } catch {

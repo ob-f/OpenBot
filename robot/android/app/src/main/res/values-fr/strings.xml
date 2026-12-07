@@ -65,6 +65,8 @@
     <string name="model_delete_permanent_title">Supprimer définitivement ?</string>
     <string name="model_delete_permanent_body">%1$s sera supprimé définitivement.</string>
     <string name="model_delete_failed">Impossible de supprimer le modèle. Vérifiez votre connexion internet et réessayez.</string>
+    <string name="model_delete_sign_in">Connectez-vous avec Google pour supprimer ce modèle de tous vos appareils.</string>
+    <string name="model_name_taken">Un modèle porte déjà ce nom. Choisissez un autre nom.</string>
     <string name="file_available_title">Fichier trouvé</string>
     <string name="model_delete_body">Voulez-vous vraiment supprimer ce modèle ?</string>
     <string name="model_delete_title">Confirmer</string>

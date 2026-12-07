@@ -38,6 +38,7 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import org.openbot.app.robot.R;
 import org.openbot.app.robot.databinding.FragmentModelManagementBinding;
@@ -175,7 +176,9 @@ public class ModelManagementFragment extends Fragment
   private void processModelFromStorage(List<Uri> files, String fileName) {
     // The activity is read now, because the fragment can be gone when the copy ends.
     Activity activity = requireActivity();
-    File checkFile = new File(activity.getCacheDir(), "model_check.tflite");
+    // Unique name so two imports don't clash.
+    File checkFile =
+        new File(activity.getCacheDir(), "model_check_" + UUID.randomUUID() + ".tflite");
     new Thread(
             () -> {
               ModelFileCheck.Settings settings = copyAndCheck(activity, files.get(0), checkFile);
@@ -491,32 +494,35 @@ public class ModelManagementFragment extends Fragment
 
   /** Deletes a model the user added from Google Drive and the shared list, then from this phone. */
   private void deleteModelEverywhere(Model mItem) {
+    Activity activity = requireActivity();
     if (!googleServices.isSignedIn()) {
-      deleteModelFromPhone(mItem);
+      // Synced models need sign-in, else a sync brings them back.
+      if (FileUtils.isLocalOnly(activity, mItem)) deleteModelFromPhone(activity, mItem);
+      else Toast.makeText(activity, R.string.model_delete_sign_in, Toast.LENGTH_LONG).show();
       return;
     }
     // This phone keeps the model until Drive is done, otherwise the next sync would bring it back.
     googleServices.deleteModelEverywhere(
         mItem,
         isDone -> {
-          if (!isAdded()) return;
-          if (isDone) deleteModelFromPhone(mItem);
-          else
-            Toast.makeText(requireContext(), R.string.model_delete_failed, Toast.LENGTH_LONG)
-                .show();
+          if (isDone) deleteModelFromPhone(activity, mItem);
+          else if (isAdded())
+            Toast.makeText(activity, R.string.model_delete_failed, Toast.LENGTH_LONG).show();
         });
   }
 
-  /** Deletes the model file and its entry on this phone. */
-  private void deleteModelFromPhone(Model mItem) {
+  /** Deletes the model file and entry, even if the screen is closed. */
+  private void deleteModelFromPhone(Activity activity, Model mItem) {
     File modelFile = new File(mItem.path != null ? mItem.path : "");
-    if (!modelFile.isFile()) modelFile = new File(requireActivity().getFilesDir(), mItem.name);
+    if (!modelFile.isFile()) modelFile = new File(activity.getFilesDir(), mItem.name);
     modelFile.delete();
     // The list is read again, because a sync can have changed it after this screen opened.
-    List<Model> latestList = FileUtils.loadConfigJSONFromAsset(requireActivity());
-    if (latestList != null) masterList = latestList;
-    masterList.removeIf(model -> model.name.equals(mItem.name));
-    FileUtils.updateModelConfig(requireActivity(), requireContext(), masterList, false);
+    List<Model> latestList = FileUtils.loadConfigJSONFromAsset(activity);
+    if (latestList == null) latestList = new ArrayList<>(masterList);
+    latestList.removeIf(model -> model.name.equals(mItem.name));
+    FileUtils.updateModelConfig(activity, activity, latestList, false);
+    if (!isAdded()) return;
+    masterList = latestList;
     showModels(loadModelList(binding.modelSpinner.getSelectedItem().toString()));
   }
 

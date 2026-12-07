@@ -84,7 +84,14 @@ public class Model {
         && classType != null
         && type != null
         && pathType != null
-        && inputSize != null;
+        && isValidInputSize(inputSize);
+  }
+
+  /** True for sizes like 256x96. */
+  public static boolean isValidInputSize(String inputSize) {
+    if (inputSize == null || !inputSize.matches("\\d{1,5}x\\d{1,5}")) return false;
+    String[] size = inputSize.split("x");
+    return Integer.parseInt(size[0]) > 0 && Integer.parseInt(size[1]) > 0;
   }
 
   public TYPE getType() {

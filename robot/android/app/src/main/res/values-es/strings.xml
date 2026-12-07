@@ -65,6 +65,8 @@
     <string name="model_delete_permanent_title">¿Eliminar de forma permanente?</string>
     <string name="model_delete_permanent_body">%1$s se eliminará de forma permanente.</string>
     <string name="model_delete_failed">No se pudo eliminar el modelo. Comprueba tu conexión a internet e inténtalo de nuevo.</string>
+    <string name="model_delete_sign_in">Inicia sesión con Google para eliminar este modelo de todos tus dispositivos.</string>
+    <string name="model_name_taken">Ya existe un modelo con este nombre. Elige otro nombre.</string>
     <string name="file_available_title">Archivo encontrado</string>
     <string name="model_delete_body">¿Está seguro de que desea eliminar este modelo?</string>
     <string name="model_delete_title">Confirmar</string>

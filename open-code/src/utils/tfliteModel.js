@@ -83,13 +83,17 @@ const hasOutputs = (outputs, names) => names.every((name) => outputs.some((outpu
 export function getModelSettings(model) {
     const {inputs, outputs} = model;
     const image = inputs.find((input) => input.shape.length === 4);
-    if (!image) {
+    if (!image || image.shape[1] <= 0 || image.shape[2] <= 0) {
         return null;
     }
     const settings = (type, classes) => ({type, classes, width: image.shape[2], height: image.shape[1]});
 
     // Driving models take the camera image plus a command (1 value) or a goal (3 values).
     if (inputs.length === 2 && outputs.length === 1) {
+        // Robot needs 2 outputs: left and right.
+        if (outputs[0].shape[outputs[0].shape.length - 1] !== 2) {
+            return null;
+        }
         const extraInput = inputs.find((input) => input !== image);
         const extraSize = extraInput.shape[extraInput.shape.length - 1];
         if (extraSize === 1) {
