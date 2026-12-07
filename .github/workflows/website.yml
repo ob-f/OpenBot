@@ -1,0 +1,25 @@
+name: Update website
+
+on:
+  push:
+    branches: [master]
+    paths: ["**.md", "**.png", "**.jpg", "**.jpeg", "**.gif", "**.webp"]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask openbot.org to rebuild
+        env:
+          TOKEN: ${{ secrets.WEBSITE_DISPATCH_TOKEN }}
+        run: >
+          curl -fsS -X POST
+          -H "Authorization: Bearer $TOKEN"
+          -H "Accept: application/vnd.github+json"
+          https://api.github.com/repos/ob-f/openbot.org/dispatches
+          -d '{"event_type":"openbot-updated"}'

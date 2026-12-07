@@ -9,7 +9,7 @@
   <span>한국어</span>
 </p>
 
-아마존에서 [만들어진(RTR)](rtr) OpenBot을 구매할 수 있습니다:
+[만들어진(RTR)](rtr) OpenBot을 구매할 수 있습니다:
 - [RTR-TT](https://buy.openbot.org/rtr-tt)
 - [RTR-520](https://buy.openbot.org/rtr-520)
 
