@@ -22,6 +22,8 @@ class ObjectTrackingFragment: CameraController {
     var currentObject: String = "person"
     public var MINIMUM_CONFIDENCE_TF_OD_API: Float = 0.5
     private let inferenceQueue = DispatchQueue(label: "openbot.autopilot.inferencequeue")
+    /// Streaming has its own queue so video frames never wait behind detection
+    private let streamQueue = DispatchQueue(label: "openbot.objecttracking.streamqueue")
     private var isInferenceQueueBusy = false
     private var result: Control?
     private var frames: [UIView] = []
@@ -325,7 +327,7 @@ class ObjectTrackingFragment: CameraController {
             return
         }
         if webRTCClient != nil {
-            inferenceQueue.async {
+            streamQueue.async {
                 webRTCClient.captureCurrentFrame(sampleBuffer: sampleBuffer)
             }
         }
@@ -360,14 +362,13 @@ class ObjectTrackingFragment: CameraController {
                     }
                     self.frames.removeAll()
                     var i = 0
-                    if (res!.count > 0) {
-                        for item in res! {
-                            if (item.getConfidence() > self.MINIMUM_CONFIDENCE_TF_OD_API) {
-                                let frame = self.addFrame(item: item, color: Constants.frameColors[i % 5])
-                                self.frames.append(frame)
-                                self.cameraView.addSubview(frame)
-                                i += 1
-                            }
+                    /// res is nil when no detector is loaded
+                    for item in res ?? [] {
+                        if (item.getConfidence() > self.MINIMUM_CONFIDENCE_TF_OD_API) {
+                            let frame = self.addFrame(item: item, color: Constants.frameColors[i % 5])
+                            self.frames.append(frame)
+                            self.cameraView.addSubview(frame)
+                            i += 1
                         }
                     }
 
