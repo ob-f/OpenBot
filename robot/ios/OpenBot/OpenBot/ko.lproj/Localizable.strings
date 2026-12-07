@@ -212,3 +212,16 @@
 
 /* Sign-in without the project's Firebase configuration */
 "firebaseNotConfigured" = "이 빌드에는 Google 로그인이 설정되어 있지 않습니다. 프로젝트의 Firebase 구성(GoogleService-Info.plist)이 필요합니다.";
+
+/* Object detection when the model file does not match its selected class */
+"modelClassMismatch" = "이 모델은 선택한 클래스와 맞지 않습니다. 모델 관리에서 올바른 클래스를 선택하세요.";
+
+/* Model Management when a picked or downloaded file is not a model the app can run */
+"modelNotSupported" = "이 모델은 OpenBot에서 실행할 수 없습니다. 자율 주행, 내비게이션, MobileNet, EfficientDet, YOLOv4 또는 YOLOv5 모델을 사용하세요.";
+
+/* Model Management: long press on a model the user added */
+"deleteModelPermanentTitle" = "영구적으로 삭제할까요?";
+"deleteModelPermanentMessageFormat" = "%@이(가) 영구적으로 삭제됩니다.";
+"deleteModelFailed" = "모델을 삭제할 수 없습니다. 인터넷 연결을 확인하고 다시 시도하세요.";
+"deleteModelSignIn" = "모든 기기에서 이 모델을 삭제하려면 Google로 로그인하세요.";
+"modelNameTaken" = "이 이름의 모델이 이미 있습니다. 다른 이름을 선택하세요.";

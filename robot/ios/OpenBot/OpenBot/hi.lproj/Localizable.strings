@@ -212,3 +212,16 @@
 
 /* Sign-in without the project's Firebase configuration */
 "firebaseNotConfigured" = "इस बिल्ड में Google साइन-इन सेट अप नहीं है। इसके लिए प्रोजेक्ट का अपना Firebase कॉन्फ़िगरेशन (GoogleService-Info.plist) चाहिए।";
+
+/* Object detection when the model file does not match its selected class */
+"modelClassMismatch" = "यह मॉडल अपनी क्लास से मेल नहीं खाता। मॉडल मैनेजमेंट में इसकी सही क्लास चुनें।";
+
+/* Model Management when a picked or downloaded file is not a model the app can run */
+"modelNotSupported" = "यह मॉडल OpenBot में नहीं चल सकता। ऑटोपायलट, नेविगेशन, MobileNet, EfficientDet, YOLOv4 या YOLOv5 मॉडल का उपयोग करें।";
+
+/* Model Management: long press on a model the user added */
+"deleteModelPermanentTitle" = "हमेशा के लिए हटाएं?";
+"deleteModelPermanentMessageFormat" = "%@ हमेशा के लिए हटा दिया जाएगा।";
+"deleteModelFailed" = "मॉडल हटाया नहीं जा सका। अपना इंटरनेट कनेक्शन जांचें और फिर से कोशिश करें।";
+"deleteModelSignIn" = "इस मॉडल को अपने सभी डिवाइस से हटाने के लिए Google से साइन इन करें।";
+"modelNameTaken" = "इस नाम का मॉडल पहले से मौजूद है। कोई दूसरा नाम चुनें।";

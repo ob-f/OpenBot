@@ -175,47 +175,26 @@ class BottomSheet: UIViewController, UITableViewDataSource, UITableViewDelegate,
         defer {
             url.stopAccessingSecurityScopedResource()
         }
-        var newURL = FileManager.getDocumentsDirectory()
-        newURL.appendPathComponent(url.lastPathComponent)
-        do {
-            if FileManager.default.fileExists(atPath: newURL.path) {
-                try FileManager.default.removeItem(atPath: newURL.path)
-            }
-            try FileManager.default.copyItem(atPath: url.path, toPath: newURL.path)
-            print("The new URL: \(newURL)")
-        } catch {
-            print(error.localizedDescription)
+        // Check a temporary copy; the model is added to the app only on Done.
+        let checkURL = FileManager.default.temporaryDirectory.appendingPathComponent("model_check_\(UUID().uuidString).tflite")
+        let modelName = url.lastPathComponent.firstIndex(of: ".").map { String(url.lastPathComponent.prefix(upTo: $0)) } ?? url.lastPathComponent
+        guard (try? FileManager.default.copyItem(at: url, to: checkURL)) != nil else {
+            showMessage(Strings.modelNotSupported)
+            return
         }
-
-        var error: NSError? = nil
-        NSFileCoordinator().coordinate(readingItemAt: url, error: &error) { (url) in
-
-            let keys: [URLResourceKey] = [.nameKey, .isDirectoryKey]
-            guard let fileList = FileManager.default.enumerator(at: url, includingPropertiesForKeys: keys)
-            else {
-                Swift.debugPrint("*** Unable to access the contents of \(url.path) ***\n")
+        ModelFileCheck.check(fileAt: checkURL.path) { fileCheck in
+            guard let fileCheck = fileCheck else {
+                try? FileManager.default.removeItem(at: checkURL)
+                self.showMessage(Strings.modelNotSupported)
                 return
             }
-            for case _ as URL in fileList {
-                guard url.startAccessingSecurityScopedResource() else {
-                    continue
-                }
-                url.stopAccessingSecurityScopedResource()
+            if let sheet = self.sheetPresentationController {
+                sheet.detents = [.large()]
             }
+            let popWindowView = popupWindowView(frame: CGRect(x: 10, y: 0, width: width - 20, height: 400), modelName, "", "ASSET", fileCheck: fileCheck, pickedFileURL: checkURL)
+            self.view.addSubview(popWindowView);
+            popWindowView.backgroundColor = Colors.freeRoamButtonsColor
         }
-        let vc = self
-        if let sheet = vc.sheetPresentationController {
-            sheet.detents = [.large()]
-        }
-        let index = url.lastPathComponent.firstIndex(of: ".");
-        var modelName: String = ""
-        if index != nil {
-            modelName = String(url.lastPathComponent.prefix(upTo: index!))
-        }
-        let popWindowView = popupWindowView(frame: CGRect(x: 10, y: 0, width: width - 20, height: 400), modelName, "", "ASSET")
-        print("hello ", url.lastPathComponent)
-        view.addSubview(popWindowView);
-        popWindowView.backgroundColor = Colors.freeRoamButtonsColor
     }
 
     func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
