@@ -31,12 +31,13 @@
         app:behavior_peekHeight="48dp"
         app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior">
 
+        <!-- 4 equal columns, 16dp sides, 42dp rows, like Object Tracking. -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="24dp"
-            android:paddingBottom="8dp">
+            android:paddingHorizontal="16dp"
+            android:paddingBottom="16dp">
 
             <View
                 android:layout_width="48dp"
@@ -48,15 +49,32 @@
 
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="48dp"
                 android:layout_marginTop="8dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/autoSwitch"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/auto_mode" />
 
                 <View
                     android:layout_width="0dp"
                     android:layout_height="0dp"
                     android:layout_weight="1" />
+
+                <ImageView
+                    android:id="@+id/resetDefaults"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/line_follower_reset_defaults"
+                    android:scaleType="center"
+                    android:src="@drawable/ic_settings_backup_restore" />
 
                 <CheckBox
                     android:id="@+id/usbToggle"
@@ -83,81 +101,14 @@
             </LinearLayout>
 
             <LinearLayout
-                android:id="@+id/driveContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="42dp"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:gravity="center_vertical"
-                    android:paddingVertical="12dp"
-                    android:paddingStart="8dp"
-                    android:text="@string/line_follower_line_colour"
-                    android:textColor="@android:color/black" />
-
-                <org.openbot.app.robot.lineFollower.ReselectSpinner
-                    android:id="@+id/colourSpinner"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="42dp"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="0.8"
-                    android:gravity="center_vertical"
-                    android:paddingVertical="12dp"
-                    android:paddingStart="8dp"
-                    android:text="@string/inference"
-                    android:textColor="@android:color/black" />
-
-                <TextView
-                    android:id="@+id/inferenceInfo"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1.2"
-                    android:gravity="center_vertical|start"
-                    android:paddingHorizontal="8dp"
-                    android:text="@string/time_fps"
-                    android:textColor="@android:color/black" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:gravity="start|center_vertical"
-                    android:text="@string/input"
-                    android:textColor="@android:color/black" />
-
-                <TextView
-                    android:id="@+id/inputResolution"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:gravity="start|center_vertical"
-                    android:textColor="@android:color/black"
-                    tools:text="480x864" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="42dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
+
+                <include
+                    android:id="@+id/steeringStepper"
+                    layout="@layout/item_line_follower_stepper" />
 
                 <CheckBox
                     android:id="@+id/showMask"
@@ -166,178 +117,154 @@
                     android:layout_marginStart="8dp"
                     android:layout_weight="1"
                     android:text="@string/line_follower_show_mask" />
-
-                <CheckBox
-                    android:id="@+id/advancedToggle"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/line_follower_advanced" />
             </LinearLayout>
 
             <LinearLayout
-                android:id="@+id/advancedContainer"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone">
+                android:layout_height="42dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:weightSum="4">
 
                 <TextView
-                    android:id="@+id/signalInfo"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:textColor="@android:color/black"
-                    tools:text="Latency 95 ms  ·  Line 6%" />
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="start|center_vertical"
+                    android:paddingStart="8dp"
+                    android:text="@string/line_follower_line_colour"
+                    android:textColor="@android:color/black" />
 
-                <TextView
-                    android:id="@+id/sensitivityLabel"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:textColor="@android:color/black"
-                    tools:text="@string/line_follower_sensitivity" />
+                <org.openbot.app.robot.lineFollower.ReselectSpinner
+                    android:id="@+id/colourSpinner"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1" />
 
-                <SeekBar
-                    android:id="@+id/sensitivitySeek"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:max="100" />
-
-                <LinearLayout
-                    android:id="@+id/advancedSliders"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical" />
-
-                <Button
-                    android:id="@+id/resetAdvancedButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/line_follower_reset_defaults" />
+                <!-- Selected line colour, so it is easy to see. -->
+                <View
+                    android:id="@+id/colourBar"
+                    android:layout_width="0dp"
+                    android:layout_height="8dp"
+                    android:layout_marginHorizontal="8dp"
+                    android:layout_weight="2" />
             </LinearLayout>
 
-            <!-- Same bar as control_buttons.xml in the other screens. -->
-            <androidx.constraintlayout.widget.ConstraintLayout
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:orientation="horizontal"
+                android:weightSum="4">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="start|center_vertical"
+                    android:paddingStart="8dp"
+                    android:text="@string/inference"
+                    android:textColor="@android:color/black" />
+
+                <TextView
+                    android:id="@+id/inferenceInfo"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="@string/time_fps"
+                    android:textColor="@android:color/black" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="start|center_vertical"
+                    android:paddingStart="8dp"
+                    android:text="@string/input"
+                    android:textColor="@android:color/black" />
+
+                <TextView
+                    android:id="@+id/inputResolution"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:textColor="@android:color/black"
+                    tools:text="480x864" />
+            </LinearLayout>
+
+            <!-- Under Speed and Input, same columns. -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:orientation="horizontal"
+                android:weightSum="4">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="start|center_vertical"
+                    android:paddingStart="8dp"
+                    android:text="@string/line_follower_latency"
+                    android:textColor="@android:color/black" />
+
+                <TextView
+                    android:id="@+id/latencyInfo"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:textColor="@android:color/black"
+                    tools:text="95 ms" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="start|center_vertical"
+                    android:paddingStart="8dp"
+                    android:text="@string/line_follower_coverage"
+                    android:textColor="@android:color/black" />
+
+                <TextView
+                    android:id="@+id/coverageInfo"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:textColor="@android:color/black"
+                    tools:text="6%" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="-8dp"
-                android:layout_marginTop="8dp">
+                android:orientation="horizontal">
 
-            <ImageButton
-                android:id="@+id/startButton"
-                android:layout_width="64dp"
-                android:contentDescription="@string/line_follower_start"
-                android:layout_height="64dp"
-                android:elevation="5dp"
-                android:padding="16dp"
-                android:scaleType="centerInside"
-                android:tint="@android:color/white"
-                app:backgroundTint="@color/openBotBlue"
-                app:layout_constraintEnd_toStartOf="@id/pauseButton"
-                app:layout_constraintHorizontal_chainStyle="packed"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent"
-                app:srcCompat="@drawable/ic_play_arrow" />
+                <include
+                    android:id="@+id/maxCorrectionStepper"
+                    layout="@layout/item_line_follower_stepper" />
 
-            <TextView
-                android:id="@+id/startTitle"
-                android:layout_width="0dp"
+                <include
+                    android:id="@+id/sensitivityStepper"
+                    layout="@layout/item_line_follower_stepper" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center"
-                android:text="@string/line_follower_start"
-                android:textColor="@android:color/black"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                app:layout_constraintEnd_toEndOf="@+id/startButton"
-                app:layout_constraintStart_toStartOf="@+id/startButton"
-                app:layout_constraintTop_toBottomOf="@+id/startButton" />
+                android:orientation="horizontal">
 
-            <ImageButton
-                android:id="@+id/pauseButton"
-                android:layout_width="64dp"
-                android:contentDescription="@string/line_follower_pause"
-                android:layout_height="64dp"
-                android:elevation="5dp"
-                android:padding="16dp"
-                android:scaleType="centerInside"
-                android:tint="@android:color/white"
-                app:backgroundTint="@color/openBotBlue"
-                app:layout_constraintBottom_toTopOf="@+id/pauseTitle"
-                app:layout_constraintEnd_toStartOf="@id/stopButton"
-                app:layout_constraintStart_toEndOf="@+id/startButton"
-                app:layout_constraintTop_toTopOf="parent"
-                app:srcCompat="@drawable/ic_pause" />
+                <include
+                    android:id="@+id/dampingStepper"
+                    layout="@layout/item_line_follower_stepper" />
 
-            <TextView
-                android:id="@+id/pauseTitle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:text="@string/line_follower_pause"
-                android:textColor="@android:color/black"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                app:layout_constraintEnd_toEndOf="@+id/pauseButton"
-                app:layout_constraintStart_toStartOf="@+id/pauseButton"
-                app:layout_constraintTop_toBottomOf="@+id/pauseButton" />
-
-            <ImageButton
-                android:id="@+id/stopButton"
-                android:layout_width="64dp"
-                android:contentDescription="@string/line_follower_stop"
-                android:layout_height="64dp"
-                android:elevation="5dp"
-                android:padding="16dp"
-                android:scaleType="centerInside"
-                android:tint="@android:color/white"
-                app:backgroundTint="@color/openBotBlue"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toEndOf="@+id/pauseButton"
-                app:layout_constraintTop_toTopOf="parent"
-                app:srcCompat="@drawable/ic_stop" />
-
-            <TextView
-                android:id="@+id/stopTitle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:text="@string/line_follower_stop"
-                android:textColor="@android:color/black"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                app:layout_constraintEnd_toEndOf="@+id/stopButton"
-                app:layout_constraintStart_toStartOf="@+id/stopButton"
-                app:layout_constraintTop_toBottomOf="@+id/stopButton" />
-
-            <TextView
-                android:id="@+id/controlInfo"
-                android:layout_width="0dp"
-                android:layout_height="0dp"
-                android:layout_marginEnd="8dp"
-                android:gravity="center"
-                android:text="@string/control_info"
-                android:textColor="@android:color/black"
-                app:layout_constraintBottom_toTopOf="@+id/startTitle"
-                app:layout_constraintEnd_toStartOf="@+id/startButton"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="@+id/startButton" />
-
-            <TextView
-                android:id="@+id/speedInfo"
-                android:layout_width="0dp"
-                android:layout_height="0dp"
-                android:layout_marginStart="8dp"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:paddingVertical="8dp"
-                android:text="@string/speedInfo"
-                android:textColor="@android:color/black"
-                app:layout_constraintBottom_toTopOf="@+id/stopTitle"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toEndOf="@+id/stopButton"
-                app:layout_constraintTop_toTopOf="@+id/stopButton" />
-            </androidx.constraintlayout.widget.ConstraintLayout>
+                <include
+                    android:id="@+id/minSpeedStepper"
+                    layout="@layout/item_line_follower_stepper" />
+            </LinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 

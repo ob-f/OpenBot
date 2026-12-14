@@ -26,9 +26,7 @@ import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.SeekBar;
 import android.widget.Spinner;
-import android.widget.TextView;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -44,11 +42,11 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.openbot.app.robot.R;
 import org.openbot.app.robot.common.CameraFragment;
 import org.openbot.app.robot.databinding.FragmentLineFollowerBinding;
+import org.openbot.app.robot.databinding.ItemLineFollowerStepperBinding;
 import org.openbot.app.robot.env.ImageUtils;
 import org.openbot.app.robot.lineFollower.LineFollowerState.StopReason;
 import org.openbot.app.robot.utils.Constants;
 import org.openbot.app.robot.utils.Enums;
-import org.openbot.app.robot.utils.MovingAverage;
 import org.openbot.app.robot.vehicle.Control;
 import org.opencv.android.OpenCVLoader;
 import org.opencv.android.Utils;
@@ -80,9 +78,7 @@ public class LineFollowerFragment extends CameraFragment {
 
   // UI thread state.
   private LineFollowerSettings settings;
-  private boolean updatingUi;
-  private final List<Slider> sliders = new ArrayList<>();
-  private ColourAdapter colourAdapter;
+  private final List<Stepper> steppers = new ArrayList<>();
 
   // Handed from the UI thread to the camera thread.
   private final AtomicReference<LineFollowerSettings> pendingSettings = new AtomicReference<>();
@@ -144,7 +140,6 @@ public class LineFollowerFragment extends CameraFragment {
   private final int[] roiTop = new int[LineCandidates.ROI_COUNT];
   private final int[] roiBottom = new int[LineCandidates.ROI_COUNT];
   private volatile LineTrackingResult lastResult;
-  private final MovingAverage processingMs = new MovingAverage(30);
   private double avgFrameIntervalMs;
   private long lastFrameTimeMs;
   private long lowFpsSinceMs;
@@ -207,20 +202,22 @@ public class LineFollowerFragment extends CameraFragment {
   }
 
   private void setupDriveUi() {
-    binding.startButton.setOnClickListener(v -> startRobot());
-    binding.pauseButton.setOnClickListener(v -> stopRobot(StopReason.PAUSED));
-    binding.stopButton.setOnClickListener(v -> stopRobot(StopReason.USER));
-    binding.speedInfo.setText(getString(R.string.speedInfo, "---,---"));
+    // Like Auto Mode on Object Tracking: on starts, off stops.
+    binding.autoSwitch.setOnClickListener(
+        v -> {
+          if (binding.autoSwitch.isChecked()) startRobot();
+          else stopRobot(StopReason.USER);
+        });
 
-    LinearLayout drive = binding.driveContainer;
-    addSlider(
-        drive,
+    addStepper(
+        binding.steeringStepper,
+        R.string.line_follower_steering,
         0.2,
         2,
         18,
         () -> settings.steeringGain,
         value -> settings.steeringGain = value,
-        value -> getString(R.string.line_follower_steering, value));
+        value -> String.format(Locale.getDefault(), "%.1fx", value));
   }
 
   private boolean isConnected() {
@@ -230,6 +227,7 @@ public class LineFollowerFragment extends CameraFragment {
   private void startRobot() {
     if (!isConnected()) {
       toast(R.string.line_follower_connect_first);
+      updateStateUi();
       return;
     }
     boolean started;
@@ -243,6 +241,7 @@ public class LineFollowerFragment extends CameraFragment {
     }
     if (!started) {
       toast(R.string.line_follower_camera_not_ready);
+      updateStateUi();
       return;
     }
     lowFpsSinceMs = 0;
@@ -299,15 +298,7 @@ public class LineFollowerFragment extends CameraFragment {
   }
 
   @Override
-  protected void processUSBData(String data) {
-    if (vehicle == null || binding == null) return;
-    // Measured wheel speed, as on the other screens.
-    binding.speedInfo.setText(
-        getString(
-            R.string.speedInfo,
-            String.format(
-                Locale.US, "%3.0f,%3.0f", vehicle.getLeftWheelRpm(), vehicle.getRightWheelRpm())));
-  }
+  protected void processUSBData(String data) {}
 
   private final Runnable watchdog =
       new Runnable() {
@@ -331,8 +322,8 @@ public class LineFollowerFragment extends CameraFragment {
   private void updateStateUi() {
     if (binding == null) return;
     LineFollowerState state = controller.getState();
-    setButtonEnabled(binding.startButton, !state.isRunning());
-    setButtonEnabled(binding.pauseButton, state.isRunning());
+    // Also flips back when the robot stops by itself or cannot start.
+    binding.autoSwitch.setChecked(state.isRunning());
     // Switching camera mid-drive would stop the robot, so only when stopped.
     setButtonEnabled(binding.cameraToggle, !state.isRunning());
   }
@@ -415,9 +406,15 @@ public class LineFollowerFragment extends CameraFragment {
   }
 
   private void setupSettingsUi() {
-    colourAdapter = new ColourAdapter();
-    binding.colourSpinner.setAdapter(colourAdapter);
+    ArrayAdapter<CharSequence> colours =
+        new ArrayAdapter<>(
+            requireContext(),
+            R.layout.spinner_item,
+            getResources().getTextArray(R.array.line_follower_colours));
+    colours.setDropDownViewResource(android.R.layout.simple_dropdown_item_1line);
+    binding.colourSpinner.setAdapter(colours);
     binding.colourSpinner.setSelection(settings.preset.ordinal(), false);
+    updateColourBar();
     onSelected(
         binding.colourSpinner,
         position -> {
@@ -428,24 +425,13 @@ public class LineFollowerFragment extends CameraFragment {
             return;
           }
           settings.preset = preset;
-          colourAdapter.notifyDataSetChanged();
+          updateColourBar();
           pushSettings();
         });
     // Custom again reopens the colour pop-up.
     binding.colourSpinner.setOnReselectedListener(
         position -> {
           if (position == ColorPreset.CUSTOM.ordinal()) showRgbDialog();
-        });
-
-    binding.sensitivitySeek.setProgress(settings.sensitivity);
-    binding.sensitivityLabel.setText(
-        getString(R.string.line_follower_sensitivity, settings.sensitivity));
-    onProgress(
-        binding.sensitivitySeek,
-        progress -> {
-          settings.sensitivity = progress;
-          binding.sensitivityLabel.setText(getString(R.string.line_follower_sensitivity, progress));
-          pushSettings();
         });
 
     binding.showMask.setOnCheckedChangeListener(
@@ -520,7 +506,7 @@ public class LineFollowerFragment extends CameraFragment {
             (d, w) -> {
               settings.setCustomRgb(rgb(inputs[0]), rgb(inputs[1]), rgb(inputs[2]));
               settings.preset = ColorPreset.CUSTOM;
-              colourAdapter.notifyDataSetChanged();
+              updateColourBar();
               pushSettings();
             })
         .setNegativeButton(android.R.string.cancel, null)
@@ -597,79 +583,74 @@ public class LineFollowerFragment extends CameraFragment {
     }
   }
 
-  // Line colour names; Custom shows a filled circle only while picked.
-  private final class ColourAdapter extends ArrayAdapter<CharSequence> {
-    ColourAdapter() {
-      super(
-          requireContext(),
-          R.layout.spinner_item,
-          getResources().getTextArray(R.array.line_follower_colours));
-      setDropDownViewResource(android.R.layout.simple_dropdown_item_1line);
-    }
+  // Bar in the chosen line colour.
+  private void updateColourBar() {
+    float density = getResources().getDisplayMetrics().density;
+    GradientDrawable bar = new GradientDrawable();
+    bar.setCornerRadius(4 * density);
+    bar.setColor(displayColour(settings.preset));
+    binding.colourBar.setBackground(bar);
+  }
 
-    @NonNull
-    @Override
-    public View getView(int position, View convertView, @NonNull ViewGroup parent) {
-      return withDot(super.getView(position, convertView, parent), position);
-    }
-
-    @Override
-    public View getDropDownView(int position, View convertView, @NonNull ViewGroup parent) {
-      return withDot(super.getDropDownView(position, convertView, parent), position);
-    }
-
-    private View withDot(View view, int position) {
-      TextView text = (TextView) view;
-      GradientDrawable dot = null;
-      if (position == ColorPreset.CUSTOM.ordinal() && settings.preset == ColorPreset.CUSTOM) {
-        float density = getResources().getDisplayMetrics().density;
-        int size = Math.round(14 * density);
-        dot = new GradientDrawable();
-        dot.setShape(GradientDrawable.OVAL);
-        dot.setColor(Color.rgb(settings.red(), settings.green(), settings.blue()));
-        // Thin grey ring so a white circle still shows.
-        dot.setStroke(Math.max(1, Math.round(density)), Color.GRAY);
-        dot.setSize(size, size);
-        text.setCompoundDrawablePadding(Math.round(8 * density));
-      }
-      text.setCompoundDrawablesRelativeWithIntrinsicBounds(dot, null, null, null);
-      return text;
+  private int displayColour(ColorPreset preset) {
+    switch (preset) {
+      case WHITE:
+        return Color.WHITE;
+      case RED:
+        return Color.RED;
+      case GREEN:
+        return Color.rgb(0, 160, 0);
+      case BLUE:
+        return Color.BLUE;
+      case YELLOW:
+        return Color.YELLOW;
+      case CUSTOM:
+        return Color.rgb(settings.red(), settings.green(), settings.blue());
+      default:
+        return Color.BLACK;
     }
   }
 
   private void setupAdvancedUi() {
-    binding.advancedToggle.setOnCheckedChangeListener(
-        (b, checked) ->
-            binding.advancedContainer.setVisibility(checked ? View.VISIBLE : View.GONE));
-
-    LinearLayout c = binding.advancedSliders;
-    addSlider(
-        c,
+    addStepper(
+        binding.sensitivityStepper,
+        R.string.line_follower_sensitivity,
+        0,
+        100,
+        20,
+        () -> settings.sensitivity,
+        v -> settings.sensitivity = (int) Math.round(v),
+        v -> String.format(Locale.getDefault(), "%d", Math.round(v)));
+    addStepper(
+        binding.maxCorrectionStepper,
+        R.string.line_follower_max_correction,
         0.1,
         1,
         18,
         () -> settings.maxCorrection,
         v -> settings.maxCorrection = v,
-        v -> getString(R.string.line_follower_max_correction, v));
-    addSlider(
-        c,
+        v -> String.format(Locale.getDefault(), "%.2f", v));
+    addStepper(
+        binding.minSpeedStepper,
+        R.string.line_follower_min_speed,
         -1,
         0.5,
         30,
         () -> settings.minSpeed,
         v -> settings.minSpeed = Math.min(v, settings.maxSpeed),
-        v -> getString(R.string.line_follower_min_speed, v));
-    addSlider(
-        c,
+        v -> String.format(Locale.getDefault(), "%.2f", v));
+    addStepper(
+        binding.dampingStepper,
+        R.string.line_follower_damping,
         0,
         1,
         50,
         () -> settings.kD,
         v -> settings.kD = v,
-        v -> getString(R.string.line_follower_damping, v));
+        v -> String.format(Locale.getDefault(), "%.2f", v));
 
     // Also resets values with no control on screen.
-    binding.resetAdvancedButton.setOnClickListener(
+    binding.resetDefaults.setOnClickListener(
         v -> {
           LineFollowerSettings d = new LineFollowerSettings();
           settings.kAngle = d.kAngle;
@@ -685,18 +666,13 @@ public class LineFollowerFragment extends CameraFragment {
           settings.roiCentersPct = d.roiCentersPct.clone();
           settings.roiHeightPct = d.roiHeightPct;
           settings.sensitivity = d.sensitivity;
-          binding.sensitivitySeek.setProgress(d.sensitivity);
-          binding.sensitivityLabel.setText(
-              getString(R.string.line_follower_sensitivity, d.sensitivity));
-          refreshSliders();
+          refreshSteppers();
           pushSettings();
         });
   }
 
-  private void refreshSliders() {
-    updatingUi = true;
-    for (Slider s : sliders) s.refresh();
-    updatingUi = false;
+  private void refreshSteppers() {
+    for (Stepper s : steppers) s.refresh();
   }
 
   private interface DoubleGetter {
@@ -711,70 +687,62 @@ public class LineFollowerFragment extends CameraFragment {
     String format(double value);
   }
 
-  /** A labelled SeekBar over a value range; changes apply live. */
-  private final class Slider {
-    final TextView label;
-    final SeekBar seek;
+  /** A + / - row over a value range, like Confidence on Object Tracking; changes apply live. */
+  private final class Stepper {
+    final ItemLineFollowerStepperBinding row;
     final double min;
     final double max;
     final int steps;
     final DoubleGetter getter;
+    final DoubleSetter setter;
     final Formatter formatter;
 
-    Slider(
-        TextView label,
-        SeekBar seek,
+    Stepper(
+        ItemLineFollowerStepperBinding row,
         double min,
         double max,
         int steps,
         DoubleGetter getter,
+        DoubleSetter setter,
         Formatter formatter) {
-      this.label = label;
-      this.seek = seek;
+      this.row = row;
       this.min = min;
       this.max = max;
       this.steps = steps;
       this.getter = getter;
+      this.setter = setter;
       this.formatter = formatter;
     }
 
-    double valueAt(int progress) {
-      return min + (max - min) * progress / steps;
+    // Moves one step and keeps the value on the old slider positions.
+    void step(int delta) {
+      long position = Math.round((getter.get() - min) / (max - min) * steps) + delta;
+      position = Math.max(0, Math.min(steps, position));
+      setter.set(min + (max - min) * position / steps);
+      refresh();
+      pushSettings();
     }
 
     void refresh() {
-      double value = getter.get();
-      seek.setProgress((int) Math.round((value - min) / (max - min) * steps));
-      label.setText(formatter.format(value));
+      row.value.setText(formatter.format(getter.get()));
     }
   }
 
-  private void addSlider(
-      LinearLayout container,
+  private void addStepper(
+      ItemLineFollowerStepperBinding row,
+      int nameRes,
       double min,
       double max,
       int steps,
       DoubleGetter getter,
       DoubleSetter setter,
       Formatter formatter) {
-    TextView label = new TextView(requireContext());
-    label.setTextColor(Color.BLACK);
-    SeekBar seek = new SeekBar(requireContext());
-    seek.setMax(steps);
-    container.addView(label);
-    container.addView(seek);
-    Slider slider = new Slider(label, seek, min, max, steps, getter, formatter);
-    sliders.add(slider);
-    onProgress(
-        seek,
-        progress -> {
-          setter.set(slider.valueAt(progress));
-          slider.refresh();
-          pushSettings();
-        });
-    updatingUi = true;
-    slider.refresh();
-    updatingUi = false;
+    row.name.setText(nameRes);
+    Stepper stepper = new Stepper(row, min, max, steps, getter, setter, formatter);
+    steppers.add(stepper);
+    row.minus.setOnClickListener(v -> stepper.step(-1));
+    row.plus.setOnClickListener(v -> stepper.step(1));
+    stepper.refresh();
   }
 
   private void pushSettings() {
@@ -1062,7 +1030,6 @@ public class LineFollowerFragment extends CameraFragment {
 
   private void updateTiming(long start) {
     long now = SystemClock.elapsedRealtime();
-    double avgMs = processingMs.next(now - start);
     if (lastFrameTimeMs > 0) {
       long interval = start - lastFrameTimeMs;
       avgFrameIntervalMs =
@@ -1072,22 +1039,16 @@ public class LineFollowerFragment extends CameraFragment {
     if (now - lastUiUpdateMs < UI_UPDATE_INTERVAL_MS) return;
     lastUiUpdateMs = now;
     double fps = avgFrameIntervalMs > 0 ? 1000.0 / avgFrameIntervalMs : 0;
-    String speed = String.format(Locale.US, "%.0f fps  %.0f ms", fps, avgMs);
+    String speed = String.format(Locale.US, "%.0f fps", fps);
     String resolution = String.format(Locale.US, "%dx%d", imageWidth, imageHeight);
     double latency = latencyMs;
     double coveragePct = lineCoverage * 100;
-    // Left and right wheel command, as on other screens; stars if not connected.
-    String control =
-        isConnected()
-            ? String.format(Locale.US, "%.0f,%.0f", vehicle.getLeftSpeed(), vehicle.getRightSpeed())
-            : null;
     postToUi(
         () -> {
           binding.inferenceInfo.setText(speed);
           binding.inputResolution.setText(resolution);
-          binding.signalInfo.setText(
-              getString(R.string.line_follower_signal, latency, coveragePct));
-          binding.controlInfo.setText(control != null ? control : getString(R.string.control_info));
+          binding.latencyInfo.setText(String.format(Locale.US, "%.0f ms", latency));
+          binding.coverageInfo.setText(String.format(Locale.US, "%.0f%%", coveragePct));
         });
   }
 
@@ -1118,22 +1079,6 @@ public class LineFollowerFragment extends CameraFragment {
 
           @Override
           public void onNothingSelected(AdapterView<?> parent) {}
-        });
-  }
-
-  private void onProgress(SeekBar seek, IntListener listener) {
-    seek.setOnSeekBarChangeListener(
-        new SeekBar.OnSeekBarChangeListener() {
-          @Override
-          public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-            if (fromUser && !updatingUi) listener.on(progress);
-          }
-
-          @Override
-          public void onStartTrackingTouch(SeekBar seekBar) {}
-
-          @Override
-          public void onStopTrackingTouch(SeekBar seekBar) {}
         });
   }
 }
