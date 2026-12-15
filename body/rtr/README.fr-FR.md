@@ -19,7 +19,7 @@ Les versions prêtes-à-l'emploi (RTR) du véhicule OpenBot sont destinées à u
 
 ### Commande
 
-Les véhicules OpenBot RTR peuvent être commandés [ici](http://www.openbot.info/).
+Les véhicules OpenBot RTR peuvent être commandés ici : [RTR-TT](https://buy.openbot.org/rtr-tt) | [RTR-520](https://buy.openbot.org/rtr-520)
 
 ## Construire votre propre RTR
 

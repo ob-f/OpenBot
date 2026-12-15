@@ -9,7 +9,7 @@
   <a href="README.ko-KR.md">한국어</a>
 </p>
 
-你可以在亚马逊上购买一个[即插即用 (RTR)](rtr) 的 OpenBot：
+你可以购买一个[即插即用 (RTR)](rtr) 的 OpenBot：
 - [RTR-TT](https://buy.openbot.org/rtr-tt)
 - [RTR-520](https://buy.openbot.org/rtr-520)
 

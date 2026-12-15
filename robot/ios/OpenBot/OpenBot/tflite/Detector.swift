@@ -242,8 +242,7 @@ class Detector: Network {
             nmsList.append(max);
             pq.removeAll();
             if (detections.count > 0) {
-                let size = detections.count - 1;
-                for i in stride(from: 1, to: size, by: 1) {
+                for i in stride(from: 1, to: detections.count, by: 1) {
                     let detection: Recognition = detections[i];
                     let b = detection.getLocation();
                     if (box_iou(a: max.getLocation(), b: b) < mNmsThresh) {

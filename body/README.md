@@ -9,7 +9,7 @@
   <a href="README.ko-KR.md">한국어</a>
 </p>
 
-You can buy a [ready-to-run (RTR)](rtr) OpenBot on Amazon:
+You can buy a [ready-to-run (RTR)](rtr) OpenBot:
 - [RTR-TT](https://buy.openbot.org/rtr-tt)
 - [RTR-520](https://buy.openbot.org/rtr-520)
 

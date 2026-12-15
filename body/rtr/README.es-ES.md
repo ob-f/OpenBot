@@ -19,7 +19,7 @@ Las versiones listas para usar (RTR) del vehículo OpenBot están dirigidas a un
 
 ### Pedido
 
-Los vehículos RTR OpenBot se pueden pedir [aquí](http://www.openbot.info/).
+Los vehículos RTR OpenBot se pueden pedir aquí: [RTR-TT](https://buy.openbot.org/rtr-tt) | [RTR-520](https://buy.openbot.org/rtr-520)
 
 ## Construyendo el RTR tú mismo
 

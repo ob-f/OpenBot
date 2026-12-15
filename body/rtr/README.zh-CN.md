@@ -19,7 +19,7 @@
 
 ### 订购
 
-RTR OpenBot 车辆可以在[这里](http://www.openbot.info/)订购。
+RTR OpenBot 车辆可以在这里订购：[RTR-TT](https://buy.openbot.org/rtr-tt) | [RTR-520](https://buy.openbot.org/rtr-520)
 
 ## 自己组装 RTR
 
