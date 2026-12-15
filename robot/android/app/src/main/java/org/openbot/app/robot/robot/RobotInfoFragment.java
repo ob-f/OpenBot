@@ -96,8 +96,7 @@ public class RobotInfoFragment extends ControlsFragment {
                         return;
                       }
                       updatingLightsSliderFromRemote = true;
-                      binding.lightsSlider.setValues(
-                          Collections.singletonList((float) percent));
+                      binding.lightsSlider.setValues(Collections.singletonList((float) percent));
                       updatingLightsSliderFromRemote = false;
                     }));
 

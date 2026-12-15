@@ -12,8 +12,8 @@ import timber.log.Timber;
 
 /**
  * Handles LED brightness commands from the phone controller. Uses the same logic as {@link
- * org.openbot.app.robot.robot.RobotInfoFragment}: {@code vehicle.sendLightIntensity(value / 100, value /
- * 100)}.
+ * org.openbot.app.robot.robot.RobotInfoFragment}: {@code vehicle.sendLightIntensity(value / 100,
+ * value / 100)}.
  */
 public final class LightCommands {
 
@@ -24,9 +24,7 @@ public final class LightCommands {
 
   private LightCommands() {}
 
-  /**
-   * @return true if the message set LED brightness on the vehicle
-   */
+  /** @return true if the message set LED brightness on the vehicle */
   public static boolean setVehicleBrightness(String message, Vehicle vehicle) {
     if (message == null || vehicle == null) {
       return false;

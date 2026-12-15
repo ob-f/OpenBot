@@ -1387,8 +1387,7 @@ public abstract class CameraActivity extends AppCompatActivity
                       networkEnabled,
                       driveMode.toString(),
                       vehicle.getIndicator()));
-              LightCommands.broadcastBrightnessToController(
-                  vehicle.getLedBrightnessPercent());
+              LightCommands.broadcastBrightnessToController(vehicle.getLedBrightnessPercent());
 
               break;
 
@@ -1403,9 +1402,7 @@ public abstract class CameraActivity extends AppCompatActivity
         error -> {
           Log.d(null, "Error occurred in ControllerToBotEventBus: " + error);
         },
-        event ->
-            event.has("command") || event.has("driveCmd") || event.has("ledCmd")
-        );
+        event -> event.has("command") || event.has("driveCmd") || event.has("ledCmd"));
   }
 
   private void applyLedCommandFromController(JSONObject commandJsn) {

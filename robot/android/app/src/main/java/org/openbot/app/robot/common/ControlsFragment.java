@@ -258,8 +258,7 @@ public abstract class ControlsFragment extends Fragment implements ServerListene
     }
   }
 
-  public static float parseMotorJsonField(JSONObject driveValue, String key)
-      throws JSONException {
+  public static float parseMotorJsonField(JSONObject driveValue, String key) throws JSONException {
     if (!driveValue.has(key)) return 0f;
     Object v = driveValue.get(key);
     if (v instanceof Number) return ((Number) v).floatValue();
@@ -290,8 +289,7 @@ public abstract class ControlsFragment extends Fragment implements ServerListene
       }
       JSONObject driveValue = event.getJSONObject("driveCmd");
       vehicle.setControl(
-          new Control(
-              parseMotorJsonField(driveValue, "l"), parseMotorJsonField(driveValue, "r")));
+          new Control(parseMotorJsonField(driveValue, "l"), parseMotorJsonField(driveValue, "r")));
     } catch (JSONException e) {
       Timber.e(e, "driveCmd parse");
     }
