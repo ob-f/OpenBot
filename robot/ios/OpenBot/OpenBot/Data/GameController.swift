@@ -341,6 +341,34 @@ class GameController: GCPhysicalInputProfile {
         }
     }
 
+    /// Front and back LED brightness, 0-100
+    private(set) var ledBrightnessPercent = 0
+
+    /// Sets the LEDs and syncs the robot screen and controller
+    func setLedBrightness(percent: Int) {
+        let clamped = max(0, min(100, percent))
+        let level = clamped * 255 / 100
+        bluetooth.sendDataWhenReady(payload: "l\(level),\(level)\n")
+        guard clamped != ledBrightnessPercent else {
+            return
+        }
+        ledBrightnessPercent = clamped
+        client.send(message: JSON.toString(LedBrightnessEvent(status: .init(LED_BRIGHTNESS: String(clamped)))))
+        DispatchQueue.main.async {
+            NotificationCenter.default.post(name: .ledBrightnessChanged, object: clamped)
+        }
+    }
+
+    /// Sets the speed mode from the controller app
+    func setSpeedMode(_ mode: SpeedMode) {
+        while selectedSpeedMode.rawValue < mode.rawValue {
+            increaseSpeedMode()
+        }
+        while selectedSpeedMode.rawValue > mode.rawValue {
+            decreaseSpeedMode()
+        }
+    }
+
     /// function to decrease speed mode and notify UI on main thread
     func decreaseSpeedMode(){
         switch selectedSpeedMode {

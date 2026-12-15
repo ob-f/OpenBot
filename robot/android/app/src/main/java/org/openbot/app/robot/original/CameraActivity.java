@@ -79,14 +79,17 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
+import org.json.JSONException;
 import org.json.JSONObject;
 import org.openbot.app.robot.OpenBotApplication;
 import org.openbot.app.robot.R;
+import org.openbot.app.robot.common.ControlsFragment;
 import org.openbot.app.robot.env.AudioPlayer;
 import org.openbot.app.robot.env.BotToControllerEventBus;
 import org.openbot.app.robot.env.ControllerToBotEventBus;
 import org.openbot.app.robot.env.GameController;
 import org.openbot.app.robot.env.ImageUtils;
+import org.openbot.app.robot.env.LightCommands;
 import org.openbot.app.robot.env.Logger;
 import org.openbot.app.robot.env.PhoneController;
 import org.openbot.app.robot.env.SharedPreferencesManager;
@@ -1303,13 +1306,29 @@ public abstract class CameraActivity extends AppCompatActivity
             commandType = commandJsn.getString("command");
           } else if (commandJsn.has("driveCmd")) {
             commandType = "DRIVE_CMD";
+          } else if (commandJsn.has("ledCmd")) {
+            runOnUiThread(() -> applyLedCommandFromController(commandJsn));
+            return;
           }
           switch (commandType) {
             case "DRIVE_CMD":
-              JSONObject driveValue = commandJsn.getJSONObject("driveCmd");
-              controllerHandler.handleDriveCommand(
-                  Float.valueOf(driveValue.getString("l")),
-                  Float.valueOf(driveValue.getString("r")));
+              runOnUiThread(
+                  () -> {
+                    try {
+                      JSONObject driveValue = commandJsn.getJSONObject("driveCmd");
+                      if (commandJsn.has("multiplier")) {
+                        SpeedMode tier =
+                            ControlsFragment.speedModeFromMultiplierString(
+                                commandJsn.optString("multiplier", ""));
+                        if (tier != null) setSpeedMode(tier);
+                      }
+                      controllerHandler.handleDriveCommand(
+                          ControlsFragment.parseMotorJsonField(driveValue, "l"),
+                          ControlsFragment.parseMotorJsonField(driveValue, "r"));
+                    } catch (JSONException e) {
+                      Timber.e(e, "driveCmd parse");
+                    }
+                  });
               break;
 
             case "LOGS":
@@ -1332,6 +1351,26 @@ public abstract class CameraActivity extends AppCompatActivity
               controllerHandler.handleIndicatorStop();
               break;
 
+            case Constants.CMD_LED_ON:
+              runOnUiThread(
+                  () -> {
+                    vehicle.sendLightIntensity(1f, 1f);
+                    LightCommands.broadcastBrightnessToController(100);
+                  });
+              break;
+
+            case Constants.CMD_LED_OFF:
+              runOnUiThread(
+                  () -> {
+                    vehicle.sendLightIntensity(0f, 0f);
+                    LightCommands.broadcastBrightnessToController(0);
+                  });
+              break;
+
+            case Constants.CMD_LED_BRIGHTNESS:
+              runOnUiThread(() -> applyLedBrightnessFromController(commandJsn));
+              break;
+
             case "NETWORK":
               controllerHandler.handleNetwork();
               break;
@@ -1348,6 +1387,7 @@ public abstract class CameraActivity extends AppCompatActivity
                       networkEnabled,
                       driveMode.toString(),
                       vehicle.getIndicator()));
+              LightCommands.broadcastBrightnessToController(vehicle.getLedBrightnessPercent());
 
               break;
 
@@ -1362,8 +1402,35 @@ public abstract class CameraActivity extends AppCompatActivity
         error -> {
           Log.d(null, "Error occurred in ControllerToBotEventBus: " + error);
         },
-        event -> event.has("command") || event.has("driveCmd") // filter everything else
-        );
+        event -> event.has("command") || event.has("driveCmd") || event.has("ledCmd"));
+  }
+
+  private void applyLedCommandFromController(JSONObject commandJsn) {
+    try {
+      JSONObject ledValue = commandJsn.getJSONObject("ledCmd");
+      float front = ControlsFragment.parseMotorJsonField(ledValue, "f");
+      float back = ControlsFragment.parseMotorJsonField(ledValue, "b");
+      int percent =
+          (front > 1f || back > 1f)
+              ? Math.round((front + back) / 2f)
+              : Math.round(((front + back) / 2f) * 100f);
+      LightCommands.applyPercentSliderValue(vehicle, percent);
+    } catch (JSONException e) {
+      Timber.e(e, "ledCmd parse");
+    }
+  }
+
+  private void applyLedBrightnessFromController(JSONObject commandJsn) {
+    if (!commandJsn.has("value")) {
+      return;
+    }
+    int percent;
+    try {
+      percent = (int) Math.round(commandJsn.getDouble("value"));
+    } catch (JSONException e) {
+      percent = commandJsn.optInt("value", 0);
+    }
+    LightCommands.applyPercentSliderValue(vehicle, percent);
   }
 
   private void sendIndicatorStatus(Integer status) {

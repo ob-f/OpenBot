@@ -149,6 +149,20 @@ Use the `accelerator` and `brake` buttons to move forward/backward.
   robot will come to a stop.
 - The robot is steered by tilting the controller phone left or right.
 
+### Voice control
+
+You can drive the robot by talking to it. The app sends your voice straight to Google's Gemini Live API, so no server is needed.
+
+1. Get a free API key at [aistudio.google.com/apikey](https://aistudio.google.com/apikey).
+2. Tap the mic button at the top-right of the screen. The first time, the settings menu opens: tap `Add API key`, paste the key and tap `Save`. To change the key later, open the settings menu and tap `Change API key`.
+3. Use the mic button:
+   - Tap to turn listening on or off.
+   - Hold to talk, and release when you are done.
+
+Try commands like "go forward slowly for 2 seconds", "turn on the lights", "left indicator for 5 seconds", "zigzag" or "draw the letter L". Say "stop" to halt the robot at any time.
+
+The key is saved only on this phone. Gemini usage is billed to the key's Google account.
+
 ### Controller Settings UI
 
 Here is a picture of the `Controller Settings` screen:
@@ -158,6 +172,8 @@ Here is a picture of the `Controller Settings` screen:
 - Server: Displays the current server status with a dropdown to select or change the server.
  
 - Noise Toggle : Enable or disable noise simulation through the toggle switch.
+
+- Voice: Add or change the Gemini API key used for [voice control](#voice-control).
 
 <p float="left">
   <img src="../../docs/images/flutter_controller_setting.jpg" width="50%" />

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:developer';
 import 'dart:io';
@@ -7,14 +8,21 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:nsd/nsd.dart';
 import 'package:openbot_controller/globals.dart';
+import 'package:openbot_controller/services/realtime_service.dart';
+import 'package:openbot_controller/screens/component/lights.dart';
+import 'package:openbot_controller/screens/component/mic_button.dart';
 import 'package:openbot_controller/screens/controlSelector.dart';
 import 'package:openbot_controller/screens/settingsDrawer.dart';
 import '../utils/constants.dart';
 import 'discoveringDevices.dart';
 
 const String serviceTypeRegister = '_openbot._tcp';
-const utf8encoder = Utf8Encoder();
 
+/// Top menu + mic inset from screen edge (gamepad vs tilt).
+double _topBarHorizontalInset(bool isTiltingPhoneMode) =>
+    isTiltingPhoneMode ? 45.0 : 110.0;
+
+/// Main screen — find robot, socket, video, drive UI.
 class Controller extends StatefulWidget {
   const Controller({Key? key}) : super(key: key);
 
@@ -31,19 +39,31 @@ class ControllerState extends State<Controller> {
   bool mirroredVideo = false;
   bool indicatorLeft = false;
   bool indicatorRight = false;
+  /// Vehicle lights — torch button + top slider.
+  final LightsSession _lights = LightsSession();
   bool isSettings = false;
   bool isTiltingPhoneMode = false;
   bool isScreenMode = false;
+  String? _modeMessage;
+  Timer? _modeTimer;
   String fragmentType = "";
   var _nextPort = 56360;
 
   int get nextPort => _nextPort++;
 
+  /// Flip video mirror for the user.
   setMirrorVideo() {
     setState(() {
       mirroredVideo = !mirroredVideo;
     });
   }
+
+  /// Bottom bar torch tap.
+  void onLightsIconTap() => setState(_lights.toggle);
+
+  /// Top slider moved.
+  void onLightsSliderChanged(int percent) =>
+      setState(() => _lights.setBrightness(percent));
 
   final RTCVideoRenderer _remoteVideoRenderer = RTCVideoRenderer();
   RTCPeerConnection? _peerConnection;
@@ -51,6 +71,7 @@ class ControllerState extends State<Controller> {
   // that is being replaced.
   Future<void> _signalingQueue = Future.value();
 
+  /// Set up WebRTC renderer and peer connection.
   Future<void> videoConnection() async {
     initRenderers();
     _createPeerConnection().then((pc) {
@@ -62,6 +83,7 @@ class ControllerState extends State<Controller> {
     await _remoteVideoRenderer.initialize();
   }
 
+  /// Offer or ICE candidate from the robot over the status socket.
   void handleWebRtcEvent(type, sdp, id, label, candidate) async {
     var description = {
       "type": type,
@@ -166,6 +188,7 @@ class ControllerState extends State<Controller> {
     sendMessage(data);
   }
 
+  /// Wrap [message] as webrtc_event on the command socket.
   void sendMessage(message) async {
     var newMessage = jsonEncode(message);
     clientSocket?.writeln({"webrtc_event": newMessage});
@@ -178,11 +201,25 @@ class ControllerState extends State<Controller> {
   @override
   void initState() {
     super.initState();
+    RealtimeService.instance.onLightsChanged = (percent) {
+      if (mounted) setState(() => _lights.applyFromVoice(percent));
+    };
+    RealtimeService.instance.onApiKeyMissing = () {
+      if (mounted) setState(() => isSettings = true);
+    };
     registerNewService();
     videoConnection();
     getNewDiscoverServices();
   }
 
+  @override
+  void dispose() {
+    RealtimeService.instance.onLightsChanged = null;
+    RealtimeService.instance.onApiKeyMissing = null;
+    super.dispose();
+  }
+
+  /// Find _openbot-server services for the settings network list.
   Future<void> getNewDiscoverServices() async {
     final discovery = await startDiscovery('_openbot-server._tcp.');
     discovery.addServiceListener((service, status) {
@@ -192,6 +229,7 @@ class ControllerState extends State<Controller> {
     });
   }
 
+  /// Listen for the bot and hold the command socket.
   Future<void> registerNewService() async {
     var port = nextPort;
     final service = Service(
@@ -224,24 +262,29 @@ class ControllerState extends State<Controller> {
                   if (msgInObject["status"] != null) {
                     processMessageFromBot(msgInObject["status"]);
                   }
+                  if (msgInObject["FRAGMENT_TYPE"] != null) {
+                    setState(() {
+                      fragmentType = msgInObject["FRAGMENT_TYPE"];
+                    });
+                  }
                 }
               }
             } catch (e) {
               log("error in parsing msg: $e");
             }
           },
+          onError: (e) {
+            socket.destroy();
+            clientSocket?.destroy();
+            clientSocket = null;
+            if (mounted) setState(() { videoView = false; });
+          },
           onDone: () {
-            if (kDebugMode) {
-              print('client left');
-            }
-            setState(() {
-              videoView = false;
-            });
             socket.destroy();
             socket.close();
             clientSocket?.destroy();
             clientSocket = null;
-            setState(() {});
+            if (mounted) setState(() { videoView = false; });
           },
         );
       }
@@ -251,21 +294,33 @@ class ControllerState extends State<Controller> {
     });
   }
 
+  /// Center overlay when switching tilt vs gamepad (clears after 3s).
+  void _showModeMessage(String msg) {
+    _modeTimer?.cancel();
+    setState(() => _modeMessage = msg);
+    _modeTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _modeMessage = null);
+    });
+  }
+
+  /// Bot said we're connected — show video + voice backend.
   setDeviceConnected(status) {
     if (status == "true") {
       setState(() {
         videoView = true;
       });
+      RealtimeService.instance.connectBackend();
     } else if (status == "false") {
       setState(() {
         videoView = false;
       });
+      RealtimeService.instance.disconnectBackend();
     }
   }
 
+  /// Remove registration entry without waiting on dismiss animation.
   Future<void> dismissRegistration(Registration registration) async {
     setState(() {
-      /// remove fast, without confirmation, to avoid "onDismissed" error.
       registrations.remove(registration);
     });
 
@@ -283,27 +338,77 @@ class ControllerState extends State<Controller> {
               objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
               mirror: mirroredVideo,
             ),
-            ControlSelector(setMirrorVideo, indicatorLeft, indicatorRight,
-                services, _peerConnection, isTiltingPhoneMode, isScreenMode,fragmentType),
+            ControlSelector(
+                setMirrorVideo,
+                indicatorLeft,
+                indicatorRight,
+                _lights.active,
+                onLightsIconTap,
+                services,
+                _peerConnection,
+                isTiltingPhoneMode,
+                isScreenMode,
+                fragmentType),
             Positioned(
-              left: isTiltingPhoneMode ? 45 : 110,
-              top: 16.0, // Adjust the top margin as needed
-              child: Container(
-                // padding: EdgeInsets.only(left: ),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(45),
-                  color: Colors.transparent,
+              top: 36,
+              left: 72,
+              right: 72,
+              child: Center(
+                child: LightsSlider(
+                  visible: _lights.showSlider,
+                  level: _lights.brightness,
+                  onDismissed: () => setState(_lights.hideSlider),
+                  onLevelChanged: onLightsSliderChanged,
                 ),
-                child: FloatingActionButton(
-                    backgroundColor: Colors.white.withOpacity(0.5),
-                    onPressed: () {
-                      setState(() {
-                        isSettings = true;
-                      });
-                    },
-                    child: const Icon(Icons.menu, color: Color(0xFF0071C5))),
               ),
             ),
+            Positioned(
+              top: 16,
+              left: 0,
+              right: 0,
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: _topBarHorizontalInset(isTiltingPhoneMode),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    SizedBox(
+                      width: 56,
+                      height: 56,
+                      child: FloatingActionButton(
+                        backgroundColor: Colors.white.withOpacity(0.5),
+                        onPressed: () {
+                          setState(() {
+                            isSettings = true;
+                          });
+                        },
+                        child: const Icon(Icons.menu, color: Color(0xFF0071C5)),
+                      ),
+                    ),
+                    const MicButton(),
+                  ],
+                ),
+              ),
+            ),
+            if (_modeMessage != null)
+              Positioned.fill(
+                child: Center(
+                  child: Text(
+                    _modeMessage!,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      decoration: TextDecoration.none,
+                      shadows: [
+                        Shadow(blurRadius: 6, color: Colors.black54),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             if (isSettings)
               Stack(
                 children: [
@@ -324,6 +429,11 @@ class ControllerState extends State<Controller> {
                         isTiltingPhoneMode = newTiltingMode;
                         isScreenMode = newScreenMode;
                       });
+                      if (newTiltingMode) {
+                        _showModeMessage('Switching to Tilting Mode');
+                      } else {
+                        _showModeMessage('Switching to Gamepad Mode');
+                      }
                     },
                   ),
                 ],
@@ -340,6 +450,7 @@ class ControllerState extends State<Controller> {
     }
   }
 
+  /// Status JSON from the robot (indicators, lights, webrtc, etc).
   void processMessageFromBot(items) {
     String sdp = "";
     String type = "";
@@ -391,6 +502,14 @@ class ControllerState extends State<Controller> {
         setState(() {
           indicatorRight = false;
         });
+      }
+    }
+
+    if (items["LED_BRIGHTNESS"] != null) {
+      final parsed = int.tryParse(items["LED_BRIGHTNESS"].toString());
+      if (parsed != null) {
+        final value = parsed.clamp(0, 100);
+        setState(() => _lights.applyLevel(value));
       }
     }
 

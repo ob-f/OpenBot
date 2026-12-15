@@ -147,6 +147,20 @@ Usa los botones de `acelerador` y `freno` para moverte hacia adelante/atrás.
   robot se detendrá.
 - El robot se dirige inclinando el teléfono controlador hacia la izquierda o la derecha.
 
+### Control por voz
+
+Puedes conducir el robot hablándole. La aplicación envía tu voz directamente a la API Gemini Live de Google, así que no hace falta ningún servidor.
+
+1. Consigue una clave de API gratuita en [aistudio.google.com/apikey](https://aistudio.google.com/apikey).
+2. Toca el botón del micrófono en la parte superior derecha de la pantalla. La primera vez se abrirá el menú de ajustes: toca `Add API key`, pega la clave y toca `Save`. Para cambiarla más tarde, abre el menú de ajustes y toca `Change API key`.
+3. Usa el botón del micrófono:
+   - Toca para activar o desactivar la escucha.
+   - Mantén pulsado para hablar y suelta al terminar.
+
+Prueba órdenes como "go forward slowly for 2 seconds", "turn on the lights", "left indicator for 5 seconds", "zigzag" o "draw the letter L". Di "stop" para detener el robot en cualquier momento.
+
+La clave solo se guarda en este teléfono. El uso de Gemini se cobra a la cuenta de Google de la clave.
+
 ### Ajustes del controlador
 
 Esta es una imagen de la pantalla `Controller Settings`:
@@ -156,6 +170,8 @@ Esta es una imagen de la pantalla `Controller Settings`:
 - Servidor: muestra el estado actual del servidor, con un menú desplegable para seleccionar o cambiar el servidor.
  
 - Ruido: activa o desactiva la simulación de ruido con el interruptor.
+
+- Voz: añade o cambia la clave de API de Gemini usada para el [control por voz](#control-por-voz).
 
 <p float="left">
   <img src="../../docs/images/flutter_controller_setting.jpg" width="50%" />

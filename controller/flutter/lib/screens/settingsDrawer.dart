@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:nsd/nsd.dart';
 import 'package:openbot_controller/globals.dart';
+import 'package:openbot_controller/screens/component/assistant_settings_section.dart';
 
+/// Side menu — drive mode, noise, network server pick, voice key.
 class SettingsDrawer extends StatefulWidget {
   final List<Service> networkServices;
   final Function(bool, bool) onSettingsChanged;
@@ -19,7 +21,7 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
   bool isNoise = false;
   bool isNetwork = false;
 
-  // Function to generate DropdownMenuItem widgets
+  /// NSD services for the network dropdown.
   List<DropdownMenuItem<String>> buildDropdownMenuItems() {
     items = [
       DropdownMenuItem(
@@ -195,6 +197,7 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
               )
             ]),
           ),
+          const AssistantSettingsSection(),
         ],
       ),
     );

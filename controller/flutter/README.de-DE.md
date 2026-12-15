@@ -140,6 +140,20 @@ Verwenden Sie die `Gaspedal`- und `Bremse`-Tasten, um vorwärts/rückwärts zu f
 - Durch Drücken der `Bremse`-Taste wird der Roboter sofort gestoppt. Wenn wir die Bremse eine weitere Sekunde gedrückt halten, beginnt der Roboter rückwärts zu fahren, bis er innerhalb einer Sekunde die maximale Rückwärtsgeschwindigkeit erreicht. Wenn wir die Bremse loslassen, kommt der Roboter zum Stillstand.
 - Der Roboter wird durch Kippen des Controller-Telefons nach links oder rechts gesteuert.
 
+### Sprachsteuerung
+
+Sie können den Roboter per Sprache steuern. Die App sendet Ihre Stimme direkt an die Gemini Live API von Google, daher wird kein Server benötigt.
+
+1. Holen Sie sich einen kostenlosen API-Schlüssel unter [aistudio.google.com/apikey](https://aistudio.google.com/apikey).
+2. Tippen Sie auf die Mikrofontaste oben rechts auf dem Bildschirm. Beim ersten Mal öffnet sich das Einstellungsmenü: Tippen Sie auf `Add API key`, fügen Sie den Schlüssel ein und tippen Sie auf `Save`. Um den Schlüssel später zu ändern, öffnen Sie das Einstellungsmenü und tippen Sie auf `Change API key`.
+3. Verwenden Sie die Mikrofontaste:
+   - Tippen, um das Zuhören ein- oder auszuschalten.
+   - Gedrückt halten zum Sprechen und loslassen, wenn Sie fertig sind.
+
+Probieren Sie Befehle wie "go forward slowly for 2 seconds", "turn on the lights", "left indicator for 5 seconds", "zigzag" oder "draw the letter L". Sagen Sie jederzeit "stop", um den Roboter anzuhalten.
+
+Der Schlüssel wird nur auf diesem Telefon gespeichert. Die Gemini-Nutzung wird dem Google-Konto des Schlüssels berechnet.
+
 ### Controller-Einstellungen
 
 Hier ist ein Bild des Bildschirms `Controller Settings`:
@@ -149,6 +163,8 @@ Hier ist ein Bild des Bildschirms `Controller Settings`:
 - Server: Zeigt den aktuellen Serverstatus mit einem Dropdown-Menü, um den Server auszuwählen oder zu wechseln.
  
 - Rauschen: Schalten Sie die Rauschsimulation mit dem Schalter ein oder aus.
+
+- Sprache: Fügen Sie den Gemini-API-Schlüssel für die [Sprachsteuerung](#sprachsteuerung) hinzu oder ändern Sie ihn.
 
 <p float="left">
   <img src="../../docs/images/flutter_controller_setting.jpg" width="50%" />

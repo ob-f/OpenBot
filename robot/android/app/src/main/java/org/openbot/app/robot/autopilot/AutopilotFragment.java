@@ -524,6 +524,11 @@ public class AutopilotFragment extends CameraFragment {
     }
   }
 
+  @Override
+  protected void applyRemoteSpeedMode(Enums.SpeedMode mode) {
+    setSpeedMode(mode);
+  }
+
   private void setSpeedMode(Enums.SpeedMode speedMode) {
     if (speedMode != null && !binding.autoSwitch.isChecked()) {
       switch (speedMode) {
