@@ -22,7 +22,7 @@ public class LineFollowerController {
   /** Robot stands still this long before turning. */
   public static final long PIVOT_STOP_MS = 150;
   /** Turning this long without the line: line ended. */
-  public static final long PIVOT_TIMEOUT_MS = 3000;
+  public static final long PIVOT_TIMEOUT_MS = 6000;
   /** Corner turn starts at this picture row (1 = bottom edge). */
   public static final double CORNER_TRIGGER_ROW = 0.65;
   /** Slowing down starts at this corner row. */
@@ -53,6 +53,10 @@ public class LineFollowerController {
   public static final double CALM_BEFORE_DEG = 60;
   /** Gyro: spin stays calm until this far past the corner angle. */
   public static final double CALM_AFTER_DEG = 30;
+  /** Frames that must agree on a corner side before it is kept after the corner. */
+  public static final int CORNER_SIDE_VOTES = 2;
+  /** Line seen this many frames in a row without a corner: forget the corner side. */
+  public static final int SIDE_FORGET_FRAMES = 10;
   /** Weight of the old mean per frame. */
   public static final double CONFIDENCE_SMOOTHING = 0.5;
 
@@ -83,6 +87,11 @@ public class LineFollowerController {
   private double lastCornerRow;
   private boolean cornerKnown;
   private int cornerMissed;
+  // Frames that saw the corner on the right minus on the left.
+  private int cornerVotes;
+  // Side of the last corner seen, kept until the line is found again; 0 = unknown.
+  private double cornerSide;
+  private long cornerSeenMs;
   // Spin start time; spin power grows the longer it lasts.
   private long spinStartMs;
   // Gyro heading (degrees) now and at spin start; NaN without gyro.
@@ -142,6 +151,8 @@ public class LineFollowerController {
     cornerFrames = 0;
     cornerKnown = false;
     cornerMissed = 0;
+    cornerVotes = 0;
+    cornerSide = 0;
     lastEndPct = Double.NaN;
     state = LineFollowerState.TRACKING;
     reason = StopReason.NONE;
@@ -178,9 +189,18 @@ public class LineFollowerController {
         // A missed frame only lowers the count.
         cornerFrames = cornerSeen ? cornerFrames + 1 : Math.max(0, cornerFrames - 1);
         cornerMissed = cornerSeen ? 0 : cornerMissed + 1;
+        if (nowMs - cornerSeenMs > CORNER_MEMORY_MS) cornerVotes = 0;
+        if (cornerSeen) {
+          cornerVotes += (int) Math.signum(r.cornerTurnDeg);
+          cornerSeenMs = nowMs;
+          if (Math.abs(cornerVotes) >= CORNER_SIDE_VOTES) cornerSide = Math.signum(cornerVotes);
+        }
+        // A steady line with no corner: the old corner is behind us.
+        if (r.detected && cornerMissed >= SIDE_FORGET_FRAMES) cornerSide = 0;
         if (cornerSeen && cornerFrames >= CORNER_CONFIRM_FRAMES) {
           cornerKnown = true;
-          lastCornerDirection = Math.signum(r.cornerTurnDeg);
+          // One bad frame must not flip the side; a tie uses this frame.
+          lastCornerDirection = Math.signum(cornerVotes != 0 ? cornerVotes : r.cornerTurnDeg);
           lastCornerTurn = Math.abs(r.cornerTurnDeg);
           lastCornerMs = nowMs;
           lastCornerRow = r.cornerRowPct;
@@ -265,6 +285,7 @@ public class LineFollowerController {
 
   private Control recover(LineTrackingResult r, double speedScale, long nowMs) {
     steering.reset();
+    cornerSide = 0;
     state = LineFollowerState.RECOVERING;
     recoverStartMs = nowMs;
     lastDrive = steering.compute(r, speedScale * 0.4, r.timestampMs);
@@ -285,6 +306,11 @@ public class LineFollowerController {
   private double turnSide(long nowMs) {
     if (lastDrive == null) return 0;
     if (cornerRecent(nowMs) && lastCornerDirection != 0) return lastCornerDirection;
+    // Corner side kept until the line is found again; a single sighting only briefly.
+    if (cornerSide != 0) return cornerSide;
+    if (cornerVotes != 0 && nowMs - cornerSeenMs <= CORNER_MEMORY_MS) {
+      return Math.signum(cornerVotes);
+    }
     if (Math.abs(lastEndPct) >= SIDE_POSITION) return Math.signum(lastEndPct);
     if (Math.abs(lastPosition) >= SIDE_POSITION) return Math.signum(lastPosition);
     double diff = lastDrive.getLeft() - lastDrive.getRight();
@@ -313,6 +339,8 @@ public class LineFollowerController {
     cornerTurn = lastCornerTurn;
     cornerCreepMs = cornerTurn >= SHARP_CORNER_DEG ? SHARP_CORNER_CREEP_MS : CORNER_CREEP_MS;
     cornerKnown = false;
+    cornerVotes = 0;
+    cornerSide = 0;
     leftOldLine = false;
     cornerFrames = 0;
     steering.reset();

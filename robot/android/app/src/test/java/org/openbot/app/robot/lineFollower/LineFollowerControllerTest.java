@@ -181,6 +181,25 @@ public class LineFollowerControllerTest {
         rowPct);
   }
 
+  private static LineTrackingResult withRightCorner(long t, double rowPct) {
+    return new LineTrackingResult(
+        true,
+        new boolean[] {true, true, true},
+        new float[3],
+        new float[3],
+        0,
+        0,
+        90,
+        1,
+        t,
+        260,
+        90,
+        160,
+        (float) (rowPct * 180),
+        90,
+        rowPct);
+  }
+
   private static LineTrackingResult tilted(long t, double angleDeg) {
     return new LineTrackingResult(
         true, new boolean[] {true, true, true}, new float[3], new float[3], 0, angleDeg, 0, 1, t);
@@ -245,6 +264,57 @@ public class LineFollowerControllerTest {
     controller.onFrame(lost(200), 1, 200);
     assertEquals(LineFollowerState.PIVOTING, controller.getState());
     Control c = controller.onFrame(lost(spinTime(200)), 1, spinTime(200));
+    assertTrue(c.getLeft() < 0 && c.getRight() > 0);
+  }
+
+  @Test
+  public void cornerSeenOnce_stillSetsTheTurnSide() {
+    startRunning();
+    controller.onFrame(withCorner(0, 0.4, 0), 1, 0);
+    // Fast robot: only the corner tip is left, on the other side.
+    controller.onFrame(seenRight(50), 1, 50);
+    controller.onFrame(lost(100), 1, 100);
+    assertEquals(LineFollowerState.PIVOTING, controller.getState());
+    Control c = controller.onFrame(lost(spinTime(100)), 1, spinTime(100));
+    assertTrue(c.getLeft() < 0 && c.getRight() > 0);
+  }
+
+  @Test
+  public void knownCornerSide_isKeptUntilTheLineIsFoundAgain() {
+    startRunning();
+    controller.onFrame(withCorner(0, 0.4, 0), 1, 0);
+    controller.onFrame(withCorner(50, 0.4, 0), 1, 50);
+    // Long after the corner (well past its memory time) the line is on the right, then gone.
+    for (int i = 1; i <= 5; i++) controller.onFrame(seenRight(i * 400 + 50), 1, i * 400 + 50);
+    controller.onFrame(lost(2450), 1, 2450);
+    assertEquals(LineFollowerState.PIVOTING, controller.getState());
+    Control c = controller.onFrame(lost(spinTime(2450)), 1, spinTime(2450));
+    assertTrue(c.getLeft() < 0 && c.getRight() > 0);
+  }
+
+  @Test
+  public void cornerSide_isForgottenAfterASteadyLine() {
+    startRunning();
+    controller.onFrame(withCorner(0, 0.4, 0), 1, 0);
+    controller.onFrame(withCorner(25, 0.4, 0), 1, 25);
+    int frames = LineFollowerController.SIDE_FORGET_FRAMES + 2;
+    for (int i = 1; i <= frames; i++) controller.onFrame(seenRight(i * 100), 1, i * 100);
+    long t = (frames + 1) * 100L;
+    controller.onFrame(lost(t), 1, t);
+    Control c = controller.onFrame(lost(spinTime(t)), 1, spinTime(t));
+    // No corner any more: the line was on the right, so it spins right.
+    assertTrue(c.getLeft() > 0 && c.getRight() < 0);
+  }
+
+  @Test
+  public void oneWrongCornerFrame_doesNotFlipTheTurn() {
+    startRunning();
+    for (int i = 0; i < 3; i++) controller.onFrame(withCorner(i * 50, 0.5, 0), 1, i * 50);
+    controller.onFrame(withRightCorner(150, 0.85), 1, 150);
+    assertEquals(LineFollowerState.CORNER_TURN, controller.getState());
+    long spinAt =
+        150 + LineFollowerController.CORNER_CREEP_MS + LineFollowerController.PIVOT_STOP_MS;
+    Control c = controller.onFrame(lost(spinAt), 1, spinAt);
     assertTrue(c.getLeft() < 0 && c.getRight() > 0);
   }
 

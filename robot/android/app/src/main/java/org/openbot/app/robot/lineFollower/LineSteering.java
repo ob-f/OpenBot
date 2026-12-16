@@ -28,6 +28,8 @@ public class LineSteering {
   public static final double SMOOTH_BAND = 0.15;
   /** Share of a small turn change applied per frame; 1 = no smoothing. */
   public static final double SMOOTHING = 0.5;
+  /** Least forward speed while following, so no wheel falls in the motor dead zone. */
+  public static final double MIN_DRIVE = 0.15;
   /** Forward speed while the line is lost on a straight. */
   public static final double SEARCH_SPEED = 0.25;
 
@@ -84,6 +86,8 @@ public class LineSteering {
     // Turn above half the max: slow down more, inner wheel may reverse.
     double sharp = clamp((Math.abs(turn) / s.maxCorrection - 0.5) / 0.5, 0, 1);
     base *= 1 - TURN_SLOWDOWN * sharp;
+    // Slowing down for bends or a slow phone must never stop the wheels.
+    if (edge < 1 && speedScale > 0) base = Math.max(base, Math.min(MIN_DRIVE, s.baseSpeed));
     double minSpeed = Math.min(s.minSpeed, -PIVOT_REVERSE * sharp);
     return mix(base, turn, minSpeed, s.maxSpeed);
   }

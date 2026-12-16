@@ -198,6 +198,27 @@ public class LineSteeringTest {
   }
 
   @Test
+  public void slowBendAhead_neverStopsBothWheels() {
+    s.baseSpeed = 0.3;
+    steering.apply(s);
+    for (double scale : new double[] {1, 0.6, 0.4}) {
+      for (double bend : new double[] {0, 30, 60}) {
+        steering.reset();
+        Control c = steering.compute(line(13, -5, bend), scale, 0);
+        // The outer wheel always turns; only the inner one may be slow in a turn.
+        assertTrue(Math.max(c.getLeft(), c.getRight()) >= MotorPower.DEADZONE);
+      }
+    }
+  }
+
+  @Test
+  public void zeroSpeedScale_stillStops() {
+    Control c = steering.compute(line(0, 0), 0, 0);
+    assertEquals(0, c.getLeft(), 1e-6);
+    assertEquals(0, c.getRight(), 1e-6);
+  }
+
+  @Test
   public void mix_keepsTheTurnAtTopSpeed() {
     Control c = LineSteering.mix(0.9, 0.3, -1, 1);
     assertEquals(1.0f, c.getLeft(), 1e-6);
