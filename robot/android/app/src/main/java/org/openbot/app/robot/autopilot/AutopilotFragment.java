@@ -41,6 +41,7 @@ import org.openbot.app.robot.utils.Constants;
 import org.openbot.app.robot.utils.Enums;
 import org.openbot.app.robot.utils.PermissionUtils;
 import org.openbot.app.robot.vehicle.Control;
+import org.openbot.app.robot.vehicle.MotorDriver;
 import timber.log.Timber;
 
 public class AutopilotFragment extends CameraFragment {
@@ -383,7 +384,7 @@ public class AutopilotFragment extends CameraFragment {
           () -> {
             try {
               TimeUnit.MILLISECONDS.sleep(lastProcessingTimeMs);
-              vehicle.setControl(0, 0);
+              MotorDriver.drive(vehicle, 0, 0);
               requireActivity()
                   .runOnUiThread(() -> binding.inferenceInfo.setText(R.string.time_fps));
             } catch (InterruptedException e) {
@@ -406,7 +407,7 @@ public class AutopilotFragment extends CameraFragment {
 
     if (!b) {
       setSpeedMode(Enums.SpeedMode.getByID(preferencesManager.getSpeedMode()));
-      handler.postDelayed(() -> vehicle.setControl(0, 0), 500);
+      handler.postDelayed(() -> MotorDriver.drive(vehicle, 0, 0), 500);
     } else {
       binding.controllerContainer.speedMode.setImageResource(R.drawable.ic_speed_high);
       vehicle.setSpeedMultiplier(Enums.SpeedMode.FAST.getValue());
@@ -453,7 +454,7 @@ public class AutopilotFragment extends CameraFragment {
   }
 
   protected void handleDriveCommand(Control control) {
-    vehicle.setControl(control);
+    MotorDriver.drive(vehicle, control);
     float left = vehicle.getLeftSpeed();
     float right = vehicle.getRightSpeed();
     requireActivity()

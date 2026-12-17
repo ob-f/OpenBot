@@ -48,6 +48,7 @@ import org.openbot.app.robot.lineFollower.LineFollowerState.StopReason;
 import org.openbot.app.robot.utils.Constants;
 import org.openbot.app.robot.utils.Enums;
 import org.openbot.app.robot.vehicle.Control;
+import org.openbot.app.robot.vehicle.MotorDriver;
 import org.opencv.android.OpenCVLoader;
 import org.opencv.android.Utils;
 import org.opencv.core.Core;
@@ -266,7 +267,7 @@ public class LineFollowerFragment extends CameraFragment {
   private void sendStop() {
     limiter.reset();
     stallBoost.reset();
-    vehicle.setControl(0, 0);
+    MotorDriver.drive(vehicle, 0, 0);
     lastCommand = LineFollowerController.STOP;
   }
 
@@ -924,8 +925,8 @@ public class LineFollowerFragment extends CameraFragment {
       // Lift weak commands so wheels turn; spins use fixed power.
       boolean spinning = controller.isSpinning();
       double extra =
-          spinning ? Math.max(boost, MotorPower.spinRamp(controller.spinMs(now))) : boost;
-      Control command = MotorPower.compensate(next, vehicle.getSpeedMultiplier(), extra, spinning);
+          spinning ? Math.max(boost, MotorDriver.spinRamp(vehicle, controller.spinMs(now))) : boost;
+      Control command = MotorDriver.lift(vehicle, next, extra, spinning);
       LineFollowerState after = controller.getState();
       // Spinning moves the line far; drop old positions.
       boolean turning =
@@ -933,7 +934,7 @@ public class LineFollowerFragment extends CameraFragment {
       if (turning && before != after) resetTrackerRequested = true;
       if (after.isRunning()) {
         if (limiter.shouldSend(command.getLeft(), command.getRight(), now)) {
-          vehicle.setControl(command);
+          MotorDriver.drive(vehicle, command);
           lastCommand = command;
           updateLatency(frameStartNs, sensorNs);
         }

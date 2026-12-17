@@ -42,6 +42,7 @@ import org.openbot.app.robot.tflite.Network.Device;
 import org.openbot.app.robot.utils.Constants;
 import org.openbot.app.robot.utils.PermissionUtils;
 import org.openbot.app.robot.vehicle.Control;
+import org.openbot.app.robot.vehicle.MotorDriver;
 import org.openbot.app.robot.vehicle.Vehicle;
 import timber.log.Timber;
 
@@ -274,7 +275,7 @@ public class PointGoalNavigationFragment extends ControlsFragment implements ArC
             deltaYaw, control.getLeft(), control.getRight());
         // The watchdog may have stopped the robot during inference.
         if (!isRunning) return;
-        vehicle.setControl(control);
+        MotorDriver.drive(vehicle, control);
         lastNavUpdateMs = SystemClock.elapsedRealtime();
       }
     }

@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Before;
 import org.junit.Test;
 import org.openbot.app.robot.vehicle.Control;
+import org.openbot.app.robot.vehicle.MotorPower;
 
 public class LineSteeringTest {
   private LineSteering steering;

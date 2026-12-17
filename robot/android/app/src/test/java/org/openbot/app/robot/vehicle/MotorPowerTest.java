@@ -1,10 +1,9 @@
-package org.openbot.app.robot.lineFollower;
+package org.openbot.app.robot.vehicle;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
-import org.openbot.app.robot.vehicle.Control;
 
 public class MotorPowerTest {
   private static final int SLOW = 128;
@@ -66,6 +65,39 @@ public class MotorPowerTest {
     Control boosted = MotorPower.compensate(new Control(0.15f, 0.15f), FAST, 0.2, false);
     assertTrue(boosted.getLeft() > plain.getLeft());
     assertTrue(power(boosted.getLeft(), FAST) >= MotorPower.MIN_POWER + 0.2 - 1e-6);
+  }
+
+  @Test
+  public void forRobot_picksTheTtProfileOnlyForTtTypes() {
+    assertEquals(MotorPower.TT, MotorPower.forRobot("RTR_TT"));
+    assertEquals(MotorPower.TT, MotorPower.forRobot("RTR_TT2"));
+    assertEquals(MotorPower.DEFAULT, MotorPower.forRobot("RTR_520"));
+    assertEquals(MotorPower.DEFAULT, MotorPower.forRobot(""));
+    assertEquals(MotorPower.DEFAULT, MotorPower.forRobot(null));
+  }
+
+  @Test
+  public void ttProfile_isGentlerThanDefault() {
+    Control tt = MotorPower.compensate(new Control(0.15f, 0.15f), 192, 0, false, MotorPower.TT);
+    Control std = MotorPower.compensate(new Control(0.15f, 0.15f), 192, 0, false);
+    assertTrue(tt.getLeft() < std.getLeft());
+    Control ttSpin = MotorPower.compensate(new Control(0.3f, -0.3f), 192, 0, true, MotorPower.TT);
+    Control stdSpin = MotorPower.compensate(new Control(0.3f, -0.3f), 192, 0, true);
+    assertTrue(ttSpin.getLeft() < stdSpin.getLeft());
+  }
+
+  @Test
+  public void limit_leavesCommandsAloneWhenUnderTheCap() {
+    Control c = new Control(0.8f, -0.4f);
+    assertEquals(c, MotorPower.limit(c, 192, MotorPower.DEFAULT));
+  }
+
+  @Test
+  public void limit_scalesBothWheelsTogetherKeepingTheirRatio() {
+    MotorPower.Profile half = new MotorPower.Profile(0.5, 0.65, 0.85, 0.5);
+    Control c = MotorPower.limit(new Control(1f, 0.5f), 255, half);
+    assertEquals(0.5f, c.getLeft(), 1e-6);
+    assertEquals(0.25f, c.getRight(), 1e-6);
   }
 
   @Test

@@ -46,6 +46,7 @@ import org.openbot.app.robot.utils.Enums;
 import org.openbot.app.robot.utils.MovingAverage;
 import org.openbot.app.robot.utils.PermissionUtils;
 import org.openbot.app.robot.vehicle.Control;
+import org.openbot.app.robot.vehicle.MotorDriver;
 import timber.log.Timber;
 
 public class ObjectNavFragment extends CameraFragment {
@@ -440,7 +441,9 @@ public class ObjectNavFragment extends CameraFragment {
     binding.controllerContainer.speedMode.setAlpha(b ? 0.5f : 1f);
 
     resetFpsUi();
-    if (!b) handler.postDelayed(() -> vehicle.setControl(0, 0), Math.max(lastProcessingTimeMs, 50));
+    if (!b)
+      handler.postDelayed(
+          () -> MotorDriver.drive(vehicle, 0, 0), Math.max(lastProcessingTimeMs, 50));
   }
 
   @Override
@@ -541,7 +544,7 @@ public class ObjectNavFragment extends CameraFragment {
   }
 
   protected void handleDriveCommand(Control control) {
-    vehicle.setControl(control);
+    MotorDriver.drive(vehicle, control);
     float left = vehicle.getLeftSpeed();
     float right = vehicle.getRightSpeed();
     requireActivity()

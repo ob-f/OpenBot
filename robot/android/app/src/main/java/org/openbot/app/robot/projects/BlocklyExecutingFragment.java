@@ -51,6 +51,7 @@ import org.openbot.app.robot.utils.CameraUtils;
 import org.openbot.app.robot.utils.Enums;
 import org.openbot.app.robot.utils.FileUtils;
 import org.openbot.app.robot.vehicle.Control;
+import org.openbot.app.robot.vehicle.MotorDriver;
 import timber.log.Timber;
 
 public class BlocklyExecutingFragment extends CameraFragment implements ArCoreListener {
@@ -269,7 +270,8 @@ public class BlocklyExecutingFragment extends CameraFragment implements ArCoreLi
 
             if (autopilot != null) {
               Timber.i("Running autopilot on image %s", frameNum);
-              vehicle.setControl(
+              MotorDriver.drive(
+                  vehicle,
                   autopilot.recognizeImage(autoPilotCroppedBitmap, vehicle.getIndicator()));
             }
             computingNetwork = false;
@@ -330,7 +332,7 @@ public class BlocklyExecutingFragment extends CameraFragment implements ArCoreLi
                 }
               }
               tracker.trackResults(mappedRecognitions, frameNum);
-              if (isFollow) vehicle.setControl(tracker.updateTarget());
+              if (isFollow) MotorDriver.drive(vehicle, tracker.updateTarget());
               else vehicle.stopBot();
             }
 
@@ -386,7 +388,7 @@ public class BlocklyExecutingFragment extends CameraFragment implements ArCoreLi
       if (tracker != null) {
         tracker.trackResults(mappedRecognitions, frameNum);
         if ((startDistance >= stopDistance) && isFollowMultipleObject)
-          vehicle.setControl(tracker.updateTarget());
+          MotorDriver.drive(vehicle, tracker.updateTarget());
         else runJSCommand(getTask);
       }
     }
@@ -580,7 +582,8 @@ public class BlocklyExecutingFragment extends CameraFragment implements ArCoreLi
                     if (autopilot != null) {
                       Timber.i("Running autopilot on image %s", frameNum);
                       if (isStartDetectorAutoPilot)
-                        vehicle.setControl(
+                        MotorDriver.drive(
+                            vehicle,
                             autopilot.recognizeImage(
                                 autoPilotCroppedBitmap, vehicle.getIndicator()));
                     }
@@ -691,7 +694,7 @@ public class BlocklyExecutingFragment extends CameraFragment implements ArCoreLi
                 bitmap, goalDistance, (float) Math.sin(deltaYaw), (float) Math.cos(deltaYaw));
 
         Timber.d("control: (" + control.getLeft() + ", " + control.getRight() + ")");
-        vehicle.setControl(control);
+        MotorDriver.drive(vehicle, control);
       }
     }
   }
