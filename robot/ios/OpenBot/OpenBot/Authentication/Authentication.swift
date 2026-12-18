@@ -389,6 +389,7 @@ class Authentication {
             if let error = error {
                 print(error.localizedDescription);
                 completion("");
+                return
             }
             let folder = file as! GTLRDrive_File
             completion(folder.identifier!)
