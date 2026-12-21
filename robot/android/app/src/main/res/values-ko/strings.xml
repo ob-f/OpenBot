@@ -165,9 +165,9 @@
     <string name="line_follower_sensitivity">민감도</string>
     <string name="line_follower_steering">조향</string>
     <string name="line_follower_reset_defaults">기본값으로 재설정</string>
-    <string name="line_follower_damping">부드러움</string>
-    <string name="line_follower_max_correction">최대 회전</string>
-    <string name="line_follower_min_speed">바퀴 후진 한도</string>
+    <string name="line_follower_damping">안정성</string>
+    <string name="line_follower_max_correction">회전</string>
+    <string name="line_follower_min_speed">후진 회전</string>
     <string name="line_follower_connect_first">먼저 로봇을 연결하세요 (USB 또는 Bluetooth)</string>
     <string name="line_follower_camera_not_ready">카메라 화면을 기다리세요</string>
     <string name="line_follower_state_idle">카메라 대기 중</string>

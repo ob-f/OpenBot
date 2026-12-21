@@ -165,9 +165,9 @@
     <string name="line_follower_sensitivity">灵敏度</string>
     <string name="line_follower_steering">转向</string>
     <string name="line_follower_reset_defaults">恢复默认值</string>
-    <string name="line_follower_damping">平滑度</string>
-    <string name="line_follower_max_correction">最大转弯</string>
-    <string name="line_follower_min_speed">车轮倒转限制</string>
+    <string name="line_follower_damping">稳定性</string>
+    <string name="line_follower_max_correction">转弯</string>
+    <string name="line_follower_min_speed">反转</string>
     <string name="line_follower_connect_first">请先连接机器人（USB 或蓝牙）</string>
     <string name="line_follower_camera_not_ready">请等待相机画面</string>
     <string name="line_follower_state_idle">等待相机</string>

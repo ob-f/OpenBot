@@ -165,9 +165,9 @@
     <string name="line_follower_sensitivity">Empfindlichkeit</string>
     <string name="line_follower_steering">Lenkung</string>
     <string name="line_follower_reset_defaults">Auf Standard zurücksetzen</string>
-    <string name="line_follower_damping">Laufruhe</string>
-    <string name="line_follower_max_correction">Schärfste Kurve</string>
-    <string name="line_follower_min_speed">Rückwärtslimit der Räder</string>
+    <string name="line_follower_damping">Stabilität</string>
+    <string name="line_follower_max_correction">Kurve</string>
+    <string name="line_follower_min_speed">Rückdrehen</string>
     <string name="line_follower_connect_first">Verbinde zuerst den Roboter (USB oder Bluetooth)</string>
     <string name="line_follower_camera_not_ready">Warte auf das Kamerabild</string>
     <string name="line_follower_state_idle">Warte auf Kamera</string>
