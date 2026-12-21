@@ -282,18 +282,18 @@ class ControllerState extends State<Controller> with WidgetsBindingObserver {
             }
           },
           onError: (e) {
-            RealtimeService.instance.stopRobot();
             socket.destroy();
             clientSocket?.destroy();
             clientSocket = null;
+            RealtimeService.instance.stopRobot();
             if (mounted) setState(() { videoView = false; });
           },
           onDone: () {
-            RealtimeService.instance.stopRobot();
             socket.destroy();
             socket.close();
             clientSocket?.destroy();
             clientSocket = null;
+            RealtimeService.instance.stopRobot();
             if (mounted) setState(() { videoView = false; });
           },
         );

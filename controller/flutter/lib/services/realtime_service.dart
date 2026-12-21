@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_sound/flutter_sound.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:openbot_controller/buttonCommands/buttonCommands.dart';
 import 'package:openbot_controller/globals.dart';
@@ -12,6 +11,7 @@ import 'package:openbot_controller/services/assistant/assistant_tools.dart';
 import 'package:openbot_controller/services/assistant/assistant_voice_player.dart';
 import 'package:openbot_controller/services/assistant/gemini_live_client.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:record/record.dart';
 
 enum RealtimeState { idle, listening, processing }
 
@@ -36,11 +36,9 @@ class RealtimeService {
   int _pendingAudioBytes = 0;
   bool _streamEndPending = false;
 
-  final FlutterSoundRecorder _recorder = FlutterSoundRecorder();
+  final AudioRecorder _recorder = AudioRecorder();
   final AssistantVoicePlayer _voice = AssistantVoicePlayer();
-  bool _recorderOpened = false;
-  StreamController<Uint8List>? _audioCtrl;
-  StreamSubscription? _audioSub;
+  StreamSubscription<Uint8List>? _audioSub;
   final List<Uint8List> _audioBatch = [];
   Timer? _batchTimer;
   Timer? _driveTimer; // auto-stops robot after drive(seconds: N)
@@ -124,7 +122,6 @@ class RealtimeService {
       if (!await _ensureMicPermission()) return false;
       // The user is talking again, so cut off the last reply.
       await _voice.stop();
-      await _ensureRecorderOpen();
       await _startMic();
       _setState(RealtimeState.listening);
       unawaited(_connectForMic());
@@ -489,7 +486,12 @@ class RealtimeService {
   }
 
   void _sendDriveJsonToRobot(double r, double l, {dynamic multiplier}) {
-    clientSocket?.writeln(driveMessage(r, l, multiplier: multiplier));
+    try {
+      clientSocket?.writeln(driveMessage(r, l, multiplier: multiplier));
+    } catch (e) {
+      // The robot socket may be closing; there is nothing left to stop.
+      print('drive send failed: $e');
+    }
     // Keep the manual reducer in step, so its next stop is not skipped as unchanged.
     DriveCommandReducer.lastRight = r;
     DriveCommandReducer.lastLeft = l;
@@ -507,37 +509,22 @@ class RealtimeService {
     return '{$drive';
   }
 
-  Future<void> _ensureRecorderOpen() async {
-    if (_recorderOpened) return;
-    try {
-      await _recorder.openRecorder();
-      _recorderOpened = true;
-    } catch (_) {
-      try {
-        await _recorder.closeRecorder();
-      } catch (_) {}
-      try {
-        await _recorder.openRecorder();
-        _recorderOpened = true;
-      } catch (_) {}
-    }
-  }
-
   Future<void> _startMic() async {
-    _audioCtrl = StreamController<Uint8List>();
-    _audioSub = _audioCtrl!.stream.listen((bytes) {
-      // Skip mic audio while the reply plays, so Gemini does not hear itself.
-      if (bytes.isNotEmpty && !_voice.isSpeaking) _audioBatch.add(bytes);
+    // Echo cancellation removes the reply from the mic, so it stays open while Gemini talks.
+    final stream = await _recorder.startStream(const RecordConfig(
+      encoder: AudioEncoder.pcm16bits,
+      sampleRate: _sampleRate,
+      numChannels: 1,
+      echoCancel: true,
+      noiseSuppress: true,
+      androidConfig: AndroidRecordConfig(audioSource: AndroidAudioSource.voiceCommunication),
+    ));
+    _audioSub = stream.listen((bytes) {
+      if (bytes.isNotEmpty) _audioBatch.add(bytes);
     });
     _batchTimer = Timer.periodic(
       const Duration(milliseconds: 50),
       (_) => _sendAudioBatch(),
-    );
-    await _recorder.startRecorder(
-      toStream: _audioCtrl!.sink,
-      codec: Codec.pcm16,
-      sampleRate: _sampleRate,
-      numChannels: 1,
     );
   }
 
@@ -559,29 +546,17 @@ class RealtimeService {
   Future<void> _stopMic({bool flush = false}) async {
     _batchTimer?.cancel();
     _batchTimer = null;
-    if (_recorder.isRecording) await _recorder.stopRecorder();
     await _audioSub?.cancel();
     _audioSub = null;
-    await _audioCtrl?.close();
-    _audioCtrl = null;
+    if (await _recorder.isRecording()) await _recorder.stop();
     if (flush) _sendAudioBatch();
     _audioBatch.clear();
-  }
-
-  /// Open the recorder early so the first PTT tap is faster.
-  Future<void> preWarm() async {
-    try {
-      await _ensureRecorderOpen();
-    } catch (_) {}
   }
 
   /// Release mic and Gemini session when the controller screen goes away.
   Future<void> dispose() async {
     await stop(disconnectBackend: true);
     _closeSession();
-    if (_recorderOpened) {
-      await _recorder.closeRecorder();
-      _recorderOpened = false;
-    }
+    await _recorder.dispose();
   }
 }

@@ -40,7 +40,6 @@ class _MicButtonState extends State<MicButton> with TickerProviderStateMixin {
 
     _rt.onStateChange = _onStateChange;
     _rt.onResponseDone = _onResponseDone;
-    _rt.preWarm();
   }
 
   @override
