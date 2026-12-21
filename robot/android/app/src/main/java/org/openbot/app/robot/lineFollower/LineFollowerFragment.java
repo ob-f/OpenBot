@@ -163,6 +163,10 @@ public class LineFollowerFragment extends CameraFragment {
   @Override
   public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
     super.onViewCreated(view, savedInstanceState);
+    // The view is created again after the USB or Bluetooth screen.
+    synchronized (frameLock) {
+      viewDestroyed = false;
+    }
     if (!openCvReady) toast(R.string.line_follower_opencv_failed);
     setupConnectionToggles();
 
@@ -203,6 +207,8 @@ public class LineFollowerFragment extends CameraFragment {
   }
 
   private void setupDriveUi() {
+    // Rows of an earlier view must not be refreshed.
+    steppers.clear();
     // Like Auto Mode on Object Tracking: on starts, off stops.
     binding.autoSwitch.setOnClickListener(
         v -> {
@@ -238,6 +244,7 @@ public class LineFollowerFragment extends CameraFragment {
           vehicle.isUsbConnected()
               ? MotorCommandLimiter.USB_INTERVAL_MS
               : MotorCommandLimiter.BLUETOOTH_INTERVAL_MS);
+      lowFpsSinceMs = 0;
       started = controller.start();
     }
     if (!started) {
@@ -245,7 +252,6 @@ public class LineFollowerFragment extends CameraFragment {
       updateStateUi();
       return;
     }
-    lowFpsSinceMs = 0;
     emitNetworkStatus(true);
     updateStateUi();
   }
@@ -267,7 +273,7 @@ public class LineFollowerFragment extends CameraFragment {
   private void sendStop() {
     limiter.reset();
     stallBoost.reset();
-    MotorDriver.drive(vehicle, 0, 0);
+    vehicle.setControl(0, 0);
     lastCommand = LineFollowerController.STOP;
   }
 
@@ -934,7 +940,7 @@ public class LineFollowerFragment extends CameraFragment {
       if (turning && before != after) resetTrackerRequested = true;
       if (after.isRunning()) {
         if (limiter.shouldSend(command.getLeft(), command.getRight(), now)) {
-          MotorDriver.drive(vehicle, command);
+          vehicle.setControl(command);
           lastCommand = command;
           updateLatency(frameStartNs, sensorNs);
         }

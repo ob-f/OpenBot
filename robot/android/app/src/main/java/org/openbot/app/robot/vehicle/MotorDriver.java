@@ -1,21 +1,11 @@
 package org.openbot.app.robot.vehicle;
 
-/** One place where autonomous drivers send wheel commands, shaped for the connected robot. */
+/** Wheel commands shaped for the connected robot type (motor power profile). */
 public final class MotorDriver {
   private static final long REQUEST_INTERVAL_MS = 2000;
   private static long lastRequestMs;
 
   private MotorDriver() {}
-
-  /** Sends a command, limited to the robot's max power. */
-  public static void drive(Vehicle vehicle, Control control) {
-    MotorPower.Profile profile = MotorPower.forRobot(vehicle.getVehicleType());
-    vehicle.setControl(MotorPower.limit(control, vehicle.getSpeedMultiplier(), profile));
-  }
-
-  public static void drive(Vehicle vehicle, float left, float right) {
-    drive(vehicle, new Control(left, right));
-  }
 
   /** Lifts weak wheel commands to the robot's floor; spins use its spin power. */
   public static Control lift(Vehicle vehicle, Control control, double boost, boolean spinning) {

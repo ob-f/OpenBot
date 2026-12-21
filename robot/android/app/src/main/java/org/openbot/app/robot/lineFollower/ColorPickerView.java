@@ -26,6 +26,11 @@ public class ColorPickerView extends View {
   private final RectF bar = new RectF();
   private final float[] hsv = {60f, 1f, 1f};
   private final float density;
+  // Shaders are built when the size or hue changes, not on every draw.
+  private Shader saturationShader;
+  private Shader brightnessShader;
+  private Shader hueShader;
+  private float shaderHue = -1;
   private boolean draggingBar;
   private OnColorChangedListener listener;
 
@@ -64,21 +69,27 @@ public class ColorPickerView extends View {
   protected void onSizeChanged(int w, int h, int oldw, int oldh) {
     square.set(0, 0, w, h - 40 * density);
     bar.set(0, h - 28 * density, w, h);
+    brightnessShader =
+        new LinearGradient(
+            0, square.top, 0, square.bottom, 0x00000000, Color.BLACK, Shader.TileMode.CLAMP);
+    hueShader = new LinearGradient(bar.left, 0, bar.right, 0, HUES, null, Shader.TileMode.CLAMP);
+    shaderHue = -1;
   }
 
   @Override
   protected void onDraw(Canvas canvas) {
-    int hue = Color.HSVToColor(new float[] {hsv[0], 1f, 1f});
-    paint.setShader(
-        new LinearGradient(
-            square.left, 0, square.right, 0, Color.WHITE, hue, Shader.TileMode.CLAMP));
+    if (hsv[0] != shaderHue) {
+      shaderHue = hsv[0];
+      int hue = Color.HSVToColor(new float[] {shaderHue, 1f, 1f});
+      saturationShader =
+          new LinearGradient(
+              square.left, 0, square.right, 0, Color.WHITE, hue, Shader.TileMode.CLAMP);
+    }
+    paint.setShader(saturationShader);
     canvas.drawRect(square, paint);
-    paint.setShader(
-        new LinearGradient(
-            0, square.top, 0, square.bottom, 0x00000000, Color.BLACK, Shader.TileMode.CLAMP));
+    paint.setShader(brightnessShader);
     canvas.drawRect(square, paint);
-    paint.setShader(
-        new LinearGradient(bar.left, 0, bar.right, 0, HUES, null, Shader.TileMode.CLAMP));
+    paint.setShader(hueShader);
     canvas.drawRect(bar, paint);
     paint.setShader(null);
 

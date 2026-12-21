@@ -1,6 +1,6 @@
 package org.openbot.app.robot.vehicle;
 
-/** Per-robot motor power: lifts weak wheel commands and limits strong ones. */
+/** Per-robot motor power: lifts weak wheel commands so the wheels still turn. */
 public final class MotorPower {
   /** Least motor power (share of full) that still turns the wheels. */
   public static final double MIN_POWER = 0.5;
@@ -18,19 +18,17 @@ public final class MotorPower {
     final double minPower;
     final double spinPower;
     final double spinMaxPower;
-    final double maxPower;
 
-    Profile(double minPower, double spinPower, double spinMaxPower, double maxPower) {
+    Profile(double minPower, double spinPower, double spinMaxPower) {
       this.minPower = minPower;
       this.spinPower = spinPower;
       this.spinMaxPower = spinMaxPower;
-      this.maxPower = maxPower;
     }
   }
 
-  public static final Profile DEFAULT = new Profile(MIN_POWER, SPIN_POWER, SPIN_MAX_POWER, 1);
+  public static final Profile DEFAULT = new Profile(MIN_POWER, SPIN_POWER, SPIN_MAX_POWER);
   /** TT motors are fast: lower floor and gentler spin. */
-  public static final Profile TT = new Profile(0.2, 0.3, 0.4, 1);
+  public static final Profile TT = new Profile(0.2, 0.3, 0.4);
 
   private MotorPower() {}
 
@@ -66,17 +64,6 @@ public final class MotorPower {
     }
     double floor = Math.min(1, (p.minPower + boost) / share);
     return new Control((float) lift(c.getLeft(), floor), (float) lift(c.getRight(), floor));
-  }
-
-  /** Scales both wheels down together if the faster one would pass the profile's max power. */
-  public static Control limit(Control c, int multiplier, Profile p) {
-    double share = multiplier / 255.0;
-    double peak = Math.max(Math.abs(c.getLeft()), Math.abs(c.getRight()));
-    if (share <= 0 || peak == 0) return c;
-    double allowed = p.maxPower / share;
-    if (peak <= allowed) return c;
-    double k = allowed / peak;
-    return new Control((float) (c.getLeft() * k), (float) (c.getRight() * k));
   }
 
   // Maps DEADZONE..1 onto floor..1; smaller values stop the wheel.

@@ -1,9 +1,5 @@
 package org.openbot.app.robot.lineFollower;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-
 /** All saved Line Follower settings. Plain data; copy() before another thread. */
 public class LineFollowerSettings {
   public static final int DEFAULT_SENSITIVITY = 50;
@@ -117,15 +113,11 @@ public class LineFollowerSettings {
   /** Reads steering values; keeps defaults when the text is broken. */
   public void steeringFromCsv(String csv) {
     if (csv == null) return;
-    List<String> p = new ArrayList<>(Arrays.asList(csv.split(",")));
-    // Older saves also held PID mode and gains (fields 0, 4, 5, 6).
-    if (p.size() == 13) {
-      for (int i : new int[] {6, 5, 4, 0}) p.remove(i);
-    }
-    if (p.size() != 9) return;
+    String[] p = csv.split(",");
+    if (p.length != 9) return;
     try {
       double[] v = new double[9];
-      for (int i = 0; i < 9; i++) v[i] = Double.parseDouble(p.get(i));
+      for (int i = 0; i < 9; i++) v[i] = Double.parseDouble(p[i]);
       kAngle = v[0];
       kPos = v[1];
       kD = v[2];

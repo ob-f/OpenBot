@@ -274,12 +274,10 @@ public class LineSteeringTest {
   }
 
   @Test
-  public void steeringCsv_readsOldSavesWithPidValues() {
+  public void steeringCsv_wrongFieldCountKeepsDefaults() {
+    LineFollowerSettings defaults = new LineFollowerSettings();
     LineFollowerSettings back = new LineFollowerSettings();
-    back.steeringFromCsv("PID,1.0,0.5,0.1,0.6,0.0,0.0,0.3,1.2,0.6,-0.2,1.0,20");
-    assertEquals(0.5, back.kPos, 1e-9);
-    assertEquals(0.1, back.kD, 1e-9);
-    assertEquals(1.2, back.steeringGain, 1e-9);
-    assertEquals(20, back.maxFps);
+    back.steeringFromCsv("1.0,0.5,0.1");
+    assertEquals(defaults.steeringToCsv(), back.steeringToCsv());
   }
 }

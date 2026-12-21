@@ -87,20 +87,6 @@ public class MotorPowerTest {
   }
 
   @Test
-  public void limit_leavesCommandsAloneWhenUnderTheCap() {
-    Control c = new Control(0.8f, -0.4f);
-    assertEquals(c, MotorPower.limit(c, 192, MotorPower.DEFAULT));
-  }
-
-  @Test
-  public void limit_scalesBothWheelsTogetherKeepingTheirRatio() {
-    MotorPower.Profile half = new MotorPower.Profile(0.5, 0.65, 0.85, 0.5);
-    Control c = MotorPower.limit(new Control(1f, 0.5f), 255, half);
-    assertEquals(0.5f, c.getLeft(), 1e-6);
-    assertEquals(0.25f, c.getRight(), 1e-6);
-  }
-
-  @Test
   public void spinRamp_growsToFullPower() {
     assertEquals(0, MotorPower.spinRamp(0), 1e-9);
     assertEquals(MotorPower.SPIN_RAMP_PER_S / 2, MotorPower.spinRamp(500), 1e-9);
