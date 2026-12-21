@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:openbot_controller/buttonCommands/buttonCommands.dart';
+import 'package:openbot_controller/services/realtime_service.dart';
 
 /// Holds lights on/off and brightness for the drive screen.
 class LightsSession {
@@ -13,6 +14,7 @@ class LightsSession {
 
   /// Tap the torch — off if on, otherwise on at 50%.
   void toggle() {
+    RealtimeService.instance.takeOverManually(ManualControl.lights);
     if (active) {
       active = false;
       brightness = 0;
@@ -226,6 +228,7 @@ class _LightsSliderState extends State<LightsSlider>
   /// Send LIGHT:n to the bot and update parent state.
   void _sendLevel(int percent) {
     final level = percent.clamp(0, 100);
+    RealtimeService.instance.takeOverManually(ManualControl.lights);
     ButtonCommands.setLedBrightness(level);
     widget.onLevelChanged?.call(level);
   }

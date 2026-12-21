@@ -1,4 +1,5 @@
 import 'package:openbot_controller/globals.dart';
+import 'package:openbot_controller/services/realtime_service.dart';
 import 'package:openbot_controller/utils/forwardSpeed.dart';
 
 /// Sends left/right drive only when values change enough (less spam on the socket).
@@ -12,6 +13,7 @@ class DriveCommandReducer {
     if (isDifferent(rightValue, leftValue)) {
       lastLeft = leftValue;
       lastRight = rightValue;
+      RealtimeService.instance.takeOverManually(ManualControl.drive);
       String msg =
           "{driveCmd: {r:${rightValue.toPrecision(2)}, l:${leftValue.toPrecision(2)}}}";
       clientSocket?.writeln(msg);

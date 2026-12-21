@@ -7,7 +7,9 @@
    <application
         android:label="OpenBot Controller"
         android:name="${applicationName}"
-        android:icon="@drawable/ic_controller">
+        android:icon="@drawable/ic_controller"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules">
         <activity
             android:name=".MainActivity"
             android:exported="true"

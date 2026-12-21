@@ -30,7 +30,7 @@ class Controller extends StatefulWidget {
   State createState() => ControllerState();
 }
 
-class ControllerState extends State<Controller> {
+class ControllerState extends State<Controller> with WidgetsBindingObserver {
   final List<Service> services = [];
   final registrations = <Registration>[];
   ServerSocket? _serverSocket;
@@ -201,6 +201,7 @@ class ControllerState extends State<Controller> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     RealtimeService.instance.onLightsChanged = (percent) {
       if (mounted) setState(() => _lights.applyFromVoice(percent));
     };
@@ -212,8 +213,15 @@ class ControllerState extends State<Controller> {
     getNewDiscoverServices();
   }
 
+  /// Leaving the app stops the robot, so it does not keep driving unseen.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) RealtimeService.instance.stopRobot();
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     RealtimeService.instance.onLightsChanged = null;
     RealtimeService.instance.onApiKeyMissing = null;
     super.dispose();
@@ -274,12 +282,14 @@ class ControllerState extends State<Controller> {
             }
           },
           onError: (e) {
+            RealtimeService.instance.stopRobot();
             socket.destroy();
             clientSocket?.destroy();
             clientSocket = null;
             if (mounted) setState(() { videoView = false; });
           },
           onDone: () {
+            RealtimeService.instance.stopRobot();
             socket.destroy();
             socket.close();
             clientSocket?.destroy();

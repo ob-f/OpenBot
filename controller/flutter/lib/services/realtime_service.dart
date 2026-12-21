@@ -5,6 +5,7 @@ import 'package:flutter_sound/flutter_sound.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:openbot_controller/buttonCommands/buttonCommands.dart';
 import 'package:openbot_controller/globals.dart';
+import 'package:openbot_controller/screens/driveCommandReducer.dart';
 import 'package:openbot_controller/services/assistant/assistant_instructions.dart';
 import 'package:openbot_controller/services/assistant/assistant_settings.dart';
 import 'package:openbot_controller/services/assistant/assistant_tools.dart';
@@ -13,6 +14,9 @@ import 'package:openbot_controller/services/assistant/gemini_live_client.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 enum RealtimeState { idle, listening, processing }
+
+/// Manual controls that take over from voice commands.
+enum ManualControl { drive, indicator, lights }
 
 /// Mic → Gemini Live → AI drives the robot from voice.
 class RealtimeService {
@@ -41,9 +45,11 @@ class RealtimeService {
   Timer? _batchTimer;
   Timer? _driveTimer; // auto-stops robot after drive(seconds: N)
   Timer? _lightsTimer; // auto-dims lights after lights(seconds: N)
+  Timer? _indicatorTimer; // auto-stops indicator after indicator(seconds: N)
 
   bool _stopping = false;
-  bool _routineCancelled = false;
+  // Bumped by every new drive, stop or routine; a running routine ends when it changes.
+  int _commandGen = 0;
 
   RealtimeState _state = RealtimeState.idle;
 
@@ -246,6 +252,7 @@ class RealtimeService {
   }
 
   void _closeSession() {
+    stopRobot();
     _gemini?.close();
     unawaited(_voice.stop());
     _connectedAt = null;
@@ -256,6 +263,8 @@ class RealtimeService {
     final connectedAt = _connectedAt;
     _connectedAt = null;
     print('Gemini session closed: ${error ?? 'reconnect needed'}');
+    // The user cannot say stop until the session is back, so stop now.
+    stopRobot();
     // Idle: the next start() reconnects.
     if (isIdle || _stopping) return;
 
@@ -328,6 +337,13 @@ class RealtimeService {
     _streamEndPending = false;
   }
 
+  /// Positive `seconds` from [m] in milliseconds; null if missing or not positive.
+  static Duration? _durationOf(Map<String, dynamic> m) {
+    final secs = (m['seconds'] as num?)?.toDouble();
+    if (secs == null || secs <= 0) return null;
+    return Duration(milliseconds: (secs * 1000).round());
+  }
+
   /// Parses r/l from [m], sends drive JSON.
   void _driveFromMap(Map<String, dynamic> m, {required bool manageAutoStopTimer}) {
     final r = ((m['r'] as num?) ?? 0).toDouble().clamp(-1.0, 1.0);
@@ -335,11 +351,9 @@ class RealtimeService {
     if (manageAutoStopTimer) _driveTimer?.cancel();
     _sendDriveJsonToRobot(r, l, multiplier: m['multiplier']);
     if (manageAutoStopTimer) {
-      final secs = (m['seconds'] as num?)?.toInt();
-      if (secs != null) {
-        _driveTimer = Timer(Duration(seconds: secs), () {
-          _sendDriveJsonToRobot(0, 0);
-        });
+      final duration = _durationOf(m);
+      if (duration != null) {
+        _driveTimer = Timer(duration, () => _sendDriveJsonToRobot(0, 0));
       }
     }
   }
@@ -366,11 +380,9 @@ class RealtimeService {
     _lightsTimer?.cancel();
     _applyLightsLevel(percent);
     if (scheduleAutoStop) {
-      final lightSecs = (m['seconds'] as num?)?.toInt();
-      if (lightSecs != null && lightSecs > 0 && percent > 0) {
-        _lightsTimer = Timer(Duration(seconds: lightSecs), () {
-          _applyLightsLevel(0);
-        });
+      final duration = _durationOf(m);
+      if (duration != null && percent > 0) {
+        _lightsTimer = Timer(duration, () => _applyLightsLevel(0));
       }
     }
   }
@@ -378,23 +390,38 @@ class RealtimeService {
   /// Optional `seconds` schedules INDICATOR_STOP when [scheduleAutoStop] is true.
   void _indicatorFromMap(Map<String, dynamic> m, {required bool scheduleAutoStop}) {
     final side = m['side'] as String? ?? 'stop';
+    _indicatorTimer?.cancel();
     _sendIndicatorSide(side);
     if (scheduleAutoStop) {
-      final indicatorSecs = (m['seconds'] as num?)?.toInt();
-      if (indicatorSecs != null && side != 'stop') {
-        Timer(Duration(seconds: indicatorSecs), () {
-          ButtonCommands.toStopIndicator();
-        });
+      final duration = _durationOf(m);
+      if (duration != null && side != 'stop') {
+        _indicatorTimer = Timer(duration, ButtonCommands.toStopIndicator);
       }
     }
   }
 
-  /// Stops motors; [cancelRoutine] aborts a running voice routine.
-  void _haltMotors({required bool cancelRoutine}) {
+  /// Stops the motors and ends any voice drive or lights timer and routine.
+  void stopRobot() {
+    _commandGen++;
     _driveTimer?.cancel();
     _lightsTimer?.cancel();
-    if (cancelRoutine) _routineCancelled = true;
     _sendDriveJsonToRobot(0, 0);
+  }
+
+  /// Manual input takes over: ends any routine and the matching voice timer.
+  void takeOverManually(ManualControl control) {
+    _commandGen++;
+    switch (control) {
+      case ManualControl.drive:
+        _driveTimer?.cancel();
+        break;
+      case ManualControl.indicator:
+        _indicatorTimer?.cancel();
+        break;
+      case ManualControl.lights:
+        _lightsTimer?.cancel();
+        break;
+    }
   }
 
   void _applyRoutineStep(Map<String, dynamic> step) {
@@ -409,7 +436,7 @@ class RealtimeService {
         _lightsFromMap(step, scheduleAutoStop: false);
         break;
       default:
-        _haltMotors(cancelRoutine: false);
+        _sendDriveJsonToRobot(0, 0);
         break;
     }
   }
@@ -418,10 +445,11 @@ class RealtimeService {
   void _executeCommand(Map<String, dynamic> cmd) {
     switch (cmd['action'] as String? ?? '') {
       case 'drive':
+        _commandGen++;
         _driveFromMap(cmd, manageAutoStopTimer: true);
         break;
       case 'stop':
-        _haltMotors(cancelRoutine: true);
+        stopRobot();
         break;
       case 'indicator':
         _indicatorFromMap(cmd, scheduleAutoStop: true);
@@ -434,29 +462,26 @@ class RealtimeService {
         break;
       case 'routine':
         final rawSteps = cmd['steps'];
-        if (rawSteps is List) {
-          _routineCancelled = false;
-          _runRoutine(rawSteps.cast<Map<String, dynamic>>());
-        }
+        if (rawSteps is List) _runRoutine(rawSteps.cast<Map<String, dynamic>>());
         break;
     }
   }
 
-  /// Runs routine steps; stops early if voice says stop.
+  /// Runs routine steps; ends early when any newer command arrives.
   Future<void> _runRoutine(List<Map<String, dynamic>> steps) async {
+    final gen = ++_commandGen;
     _driveTimer?.cancel();
     _lightsTimer?.cancel();
+    _indicatorTimer?.cancel();
 
     for (final step in steps) {
-      if (_routineCancelled) break;
-      final secs = ((step['seconds'] as num?) ?? 0).toDouble();
+      if (gen != _commandGen) return;
       _applyRoutineStep(step);
-      if (secs > 0) {
-        await Future.delayed(Duration(milliseconds: (secs * 1000).toInt()));
-      }
+      final duration = _durationOf(step);
+      if (duration != null) await Future.delayed(duration);
     }
 
-    if (!_routineCancelled) {
+    if (gen == _commandGen) {
       _sendDriveJsonToRobot(0, 0);
       ButtonCommands.toStopIndicator();
       _applyLightsLevel(0);
@@ -465,6 +490,9 @@ class RealtimeService {
 
   void _sendDriveJsonToRobot(double r, double l, {dynamic multiplier}) {
     clientSocket?.writeln(driveMessage(r, l, multiplier: multiplier));
+    // Keep the manual reducer in step, so its next stop is not skipped as unchanged.
+    DriveCommandReducer.lastRight = r;
+    DriveCommandReducer.lastLeft = l;
   }
 
   /// Joystick-style drive text; the iOS robot reads "r:" to ", " and "l:" to "}}".

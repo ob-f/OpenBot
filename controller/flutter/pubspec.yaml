@@ -49,6 +49,7 @@ dependencies:
   flutter_sound: 9.30.0
   permission_handler: ^12.0.1
   shared_preferences: ^2.5.5
+  flutter_secure_storage: ^10.3.4
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -5,6 +5,7 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:openbot_controller/buttonCommands/buttonCommands.dart';
 import 'package:openbot_controller/screens/component/blinkingButton.dart';
 import 'package:openbot_controller/globals.dart';
+import 'package:openbot_controller/services/realtime_service.dart';
 
 /// Bottom row: mirror, speaker, camera, indicators, logs, network, lights.
 class OnScreenIcon extends StatefulWidget {
@@ -169,6 +170,7 @@ class OnScreenIconState extends State<OnScreenIcon> {
           ),
           GestureDetector(
               onTap: () {
+                RealtimeService.instance.takeOverManually(ManualControl.indicator);
                 if (rightIndicator) {
                   ButtonCommands.toStopIndicator();
                   ButtonCommands.toLeftIndicator();
@@ -201,6 +203,7 @@ class OnScreenIconState extends State<OnScreenIcon> {
           ),
           GestureDetector(
               onTap: () {
+                RealtimeService.instance.takeOverManually(ManualControl.indicator);
                 if (leftIndicator) {
                   ButtonCommands.toStopIndicator();
                   ButtonCommands.toRightIndicator();

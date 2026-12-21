@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// A Gemini model that supports the Live API.
@@ -34,9 +35,11 @@ class AssistantSettings {
   static const Duration _timeout = Duration(seconds: 10);
   static const int _maxPages = 10;
 
+  // Keychain / Keystore, so the key stays on this phone.
+  static const FlutterSecureStorage _secure = FlutterSecureStorage();
+
   static Future<String> apiKey() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_apiKeyPref)?.trim() ?? '';
+    return (await _secure.read(key: _apiKeyPref))?.trim() ?? '';
   }
 
   static Future<String> model() async {
@@ -47,12 +50,11 @@ class AssistantSettings {
 
   /// Saves the key; an empty key removes it.
   static Future<void> saveApiKey(String apiKey) async {
-    final prefs = await SharedPreferences.getInstance();
     final key = apiKey.trim();
     if (key.isEmpty) {
-      await prefs.remove(_apiKeyPref);
+      await _secure.delete(key: _apiKeyPref);
     } else {
-      await prefs.setString(_apiKeyPref, key);
+      await _secure.write(key: _apiKeyPref, value: key);
     }
   }
 
