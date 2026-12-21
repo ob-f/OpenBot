@@ -139,7 +139,6 @@
                     android:id="@+id/colourSpinner"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:layout_marginEnd="8dp"
                     android:layout_weight="1"
                     android:dropDownVerticalOffset="42dp"
                     android:paddingStart="0dp"
@@ -151,7 +150,8 @@
                     android:id="@+id/colourBar"
                     android:layout_width="0dp"
                     android:layout_height="16dp"
-                    android:layout_marginHorizontal="8dp"
+                    android:layout_marginStart="24dp"
+                    android:layout_marginEnd="8dp"
                     android:layout_weight="2" />
             </LinearLayout>
 

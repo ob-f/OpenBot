@@ -165,9 +165,9 @@
     <string name="line_follower_sensitivity">संवेदनशीलता</string>
     <string name="line_follower_steering">स्टीयरिंग</string>
     <string name="line_follower_reset_defaults">डिफ़ॉल्ट पर लौटाएँ</string>
-    <string name="line_follower_damping">डैम्पिंग (D)</string>
-    <string name="line_follower_max_correction">अधिकतम सुधार</string>
-    <string name="line_follower_min_speed">न्यूनतम पहिया गति</string>
+    <string name="line_follower_damping">सहजता</string>
+    <string name="line_follower_max_correction">सबसे तेज़ मोड़</string>
+    <string name="line_follower_min_speed">पहिया उल्टा चलने की सीमा</string>
     <string name="line_follower_connect_first">पहले रोबोट कनेक्ट करें (USB या Bluetooth)</string>
     <string name="line_follower_camera_not_ready">कैमरा चित्र का इंतज़ार करें</string>
     <string name="line_follower_state_idle">कैमरे का इंतज़ार</string>
