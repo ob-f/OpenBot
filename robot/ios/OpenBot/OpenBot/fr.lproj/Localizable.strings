@@ -212,3 +212,16 @@
 
 /* Sign-in without the project's Firebase configuration */
 "firebaseNotConfigured" = "La connexion Google n'est pas configurée dans cette version. Elle nécessite la configuration Firebase du projet (GoogleService-Info.plist).";
+
+/* Object detection when the model file does not match its selected class */
+"modelClassMismatch" = "Ce modèle ne correspond pas à sa classe. Choisissez la bonne classe dans la gestion des modèles.";
+
+/* Model Management when a picked or downloaded file is not a model the app can run */
+"modelNotSupported" = "Ce modèle ne peut pas fonctionner dans OpenBot. Utilisez un modèle de pilote automatique, de navigation, MobileNet, EfficientDet, YOLOv4 ou YOLOv5.";
+
+/* Model Management: long press on a model the user added */
+"deleteModelPermanentTitle" = "Supprimer définitivement ?";
+"deleteModelPermanentMessageFormat" = "%@ sera supprimé définitivement.";
+"deleteModelFailed" = "Impossible de supprimer le modèle. Vérifiez votre connexion internet et réessayez.";
+"deleteModelSignIn" = "Connectez-vous avec Google pour supprimer ce modèle de tous vos appareils.";
+"modelNameTaken" = "Un modèle porte déjà ce nom. Choisissez un autre nom.";
