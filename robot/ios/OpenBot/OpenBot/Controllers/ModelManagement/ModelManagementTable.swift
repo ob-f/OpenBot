@@ -43,6 +43,7 @@ class ModelManagementTable: UITableViewController {
         setupHeader()
         setupNavigationBarItem()
         createAddModelButton()
+        tableView.addGestureRecognizer(UILongPressGestureRecognizer(target: self, action: #selector(modelLongPressed(_:))))
         NotificationCenter.default.addObserver(self, selector: #selector(fileDownloaded), name: .fileDownloaded, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(removeBlankScreen), name: .removeBlankScreen, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(stopRotatingImageView), name: .autoSynced, object: nil);
@@ -331,10 +332,20 @@ class ModelManagementTable: UITableViewController {
     }
 
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
-        popupWindow = popupWindowView(frame: .zero, models[indexPath.row], "", "")
+        let displayName = models[indexPath.row]
         selectedIndex = indexPath
-        createBlankScreen()
-        createPopupWindow()
+        let showPopup = { (fileCheck: ModelFileCheck?) in
+            self.popupWindow = popupWindowView(frame: .zero, displayName, "", "", fileCheck: fileCheck)
+            self.createBlankScreen()
+            self.createPopupWindow()
+        }
+        // A model file on this phone decides the type, classes and size the popup offers.
+        guard let model = Common.modelItem(displayName: displayName),
+              FileManager.default.fileExists(atPath: FileManager.getDocumentsDirectory().appendingPathComponent(model.name).path) else {
+            showPopup(nil)
+            return
+        }
+        ModelFileCheck.check(fileAt: FileManager.getDocumentsDirectory().appendingPathComponent(model.name).path, completion: showPopup)
     }
 
     /// function to download the model from internet and save it in local storage.
@@ -344,9 +355,29 @@ class ModelManagementTable: UITableViewController {
             let url = URL.init(string: model.path)!
             FileDownloader.loadFileAsync(url: url, completion: { s, error in
                 print("File downloaded to : \(s!)")
+                // Only a file the app can run is kept; its type, class and size come from the file.
+                guard let path = s, let fileCheck = ModelFileCheck.check(fileAt: path) else {
+                    if let path = s {
+                        try? FileManager.default.removeItem(atPath: path)
+                    }
+                    DispatchQueue.main.async {
+                        self.alert.dismiss(animated: true) {
+                            self.showMessage(Strings.modelNotSupported)
+                        }
+                        self.tableView.reloadRows(at: [self.selectedIndex], with: .bottom)
+                    }
+                    return
+                }
+                var checkedModel = model
+                checkedModel.type = fileCheck.type
+                checkedModel.inputSize = fileCheck.inputSize
+                if !fileCheck.classes.contains(model.class) {
+                    checkedModel.class = fileCheck.classes[0]
+                }
                 do {
-                    try Common.saveConfigFileToDocument(modelItems: Common.modifyModel(model: model, isDelete: false))
-                    try Authentication.googleAuthentication.saveConfigJsonToDrive();
+                    let allModels = Common.modifyModel(model: checkedModel, isDelete: false)
+                    try Common.saveConfigFileToDocument(modelItems: allModels)
+                    Authentication.googleAuthentication.updateModelListFile(models: allModels.filter { $0.id == model.id })
                 } catch {
                     print("unable to save config file to document");
                 }
@@ -385,21 +416,79 @@ class ModelManagementTable: UITableViewController {
         let filesPath = DataLogger.shared.getDocumentDirectoryInformation()
         for url in filesPath {
             if Common.returnModelItem(modelName: modelName).name == url.lastPathComponent {
-                let item = Common.returnModelItem(modelName: modelName)
-                if (item.path == "" && item.pathType == "FILE") {
-                    print(Common.modifyModel(model: item, isDelete: true))
-                }
                 DataLogger.shared.deleteFiles(fileNameToDelete: url.lastPathComponent);
             }
         }
         let model = Common.returnModelItem(modelName: modelName);
+        // Own models have no download link, so they leave the list.
+        let isOwnModel = model.path == ""
         do {
-            try Common.saveConfigFileToDocument(modelItems: Common.modifyModel(model: model, isDelete: true))
-            try Authentication.googleAuthentication.saveConfigJsonToDrive();
+            let allModels = isOwnModel ? Common.loadAllModelItems().filter { $0.id != model.id } : Common.modifyModel(model: model, isDelete: true)
+            try Common.saveConfigFileToDocument(modelItems: allModels)
+            if isOwnModel {
+                Authentication.googleAuthentication.updateModelListFile(models: [], removedNames: [model.name])
+            } else {
+                Authentication.googleAuthentication.updateModelListFile(models: allModels.filter { $0.id == model.id })
+            }
         } catch {
             print("unable to save config file to document");
         }
-        tableView.reloadRows(at: [selectedIndex], with: .bottom);
+        if isOwnModel {
+            updateModelItemList(type: "All")
+        } else {
+            tableView.reloadRows(at: [selectedIndex], with: .bottom);
+        }
+    }
+
+    /// Long press on a model the user added asks to delete it for good.
+    @objc func modelLongPressed(_ gesture: UILongPressGestureRecognizer) {
+        guard gesture.state == .began,
+              let indexPath = tableView.indexPathForRow(at: gesture.location(in: tableView)),
+              indexPath.row < models.count else {
+            return
+        }
+        // Deleting is for good, so only an exact, single match is used and a shared name is never guessed.
+        let matches = Common.loadAllModelItems().filter { Common.displayName(of: $0) == models[indexPath.row] }
+        guard matches.count == 1, let model = matches.first, Common.isUserModel(name: model.name) else {
+            return
+        }
+        let alert = UIAlertController(title: Strings.deleteModelPermanentTitle,
+                message: String(format: Strings.deleteModelPermanentMessageFormat, models[indexPath.row]), preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: Strings.cancel, style: .cancel))
+        alert.addAction(UIAlertAction(title: Strings.okAction, style: .destructive) { _ in
+            self.deleteModelEverywhere(model)
+        })
+        present(alert, animated: true)
+    }
+
+    /// Deletes a model the user added from Google Drive and the shared list, then from this phone.
+    func deleteModelEverywhere(_ model: ModelItem) {
+        guard Authentication.googleAuthentication.googleSignIn.currentUser != nil else {
+            // Synced models need sign-in, else a sync brings them back.
+            if Common.isLocalOnly(model) {
+                deleteModelFromPhone(model)
+            } else {
+                showMessage(Strings.deleteModelSignIn)
+            }
+            return
+        }
+        // This phone keeps the model until Drive is done, otherwise the next sync would bring it back.
+        Authentication.googleAuthentication.deleteModelEverywhere(model) { isDone in
+            DispatchQueue.main.async {
+                if isDone {
+                    self.deleteModelFromPhone(model)
+                } else {
+                    self.showMessage(Strings.deleteModelFailed)
+                }
+            }
+        }
+    }
+
+    /// Deletes the model file and its entry on this phone.
+    func deleteModelFromPhone(_ model: ModelItem) {
+        try? FileManager.default.removeItem(at: FileManager.getDocumentsDirectory().appendingPathComponent(model.name))
+        try? Common.saveConfigFileToDocument(modelItems: Common.loadAllModelItems().filter { $0.name != model.name })
+        updateModelItemList(type: "All")
     }
 
     @objc func updateConnect(_ notification: Notification) {

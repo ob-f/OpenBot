@@ -34,9 +34,7 @@ class Common {
         if let url = Bundle.main.url(forResource: "config", withExtension: "json") {
             do {
                 let data = try Data(contentsOf: url)
-                let decoder = JSONDecoder()
-                let jsonData = try decoder.decode([ModelItem].self, from: data)
-                return jsonData;
+                return ModelItem.decodeList(from: data)
             } catch {
                 print("error:\(error)")
             }
@@ -59,13 +57,15 @@ class Common {
         }
         do {
             let data = try Data.init(contentsOf: URL(string: "file://" + filePath)!)
-            let decoder = JSONDecoder()
-            let jsonData = try decoder.decode([ModelItem].self, from: data)
-            return jsonData
+            let items = ModelItem.decodeList(from: data)
+            if !items.isEmpty {
+                return items
+            }
         } catch let error as NSError {
             print("An error took place: \(error)")
         }
-        return []
+        // Never leave the app without models: fall back to the bundled list.
+        return loadAllModelItemsFromBundle()
     }
 
     /// Load the modelItems of a specific mode.
@@ -73,6 +73,7 @@ class Common {
     /// - Parameters: mode (e.g. "AUTOPILOT" or "DETECTOR")
     /// - Returns: array of all models of that type which are downloaded
     static func loadSelectedModels(mode: String) -> [String] {
+        let mode = TYPE(configValue: mode)?.rawValue ?? mode
         var selectedModels: [String] = []
         let allModels = loadAllModelItems()
         for model in allModels {
@@ -106,19 +107,7 @@ class Common {
     ///
     /// - Returns: list of names of the loaded models
     static func loadAllModelsName() -> [String] {
-        var models: [String] = []
-        let allModels = loadAllModelItems()
-        for model in allModels {
-            if model.name != "" {
-                let index = model.name.firstIndex(of: ".")
-                if index == nil {
-                    models.append(model.name);
-                } else {
-                    models.append(String(model.name.prefix(upTo: index!)))
-                }
-            }
-        }
-        return models
+        loadAllModelItems().filter { $0.name != "" }.map { displayName(of: $0) }
     }
 
     /// Get a modelItem from its name
@@ -141,6 +130,7 @@ class Common {
     /// - Parameters: mode (e.g. "AUTOPILOT" or "DETECTOR")
     /// - Returns: List the names of all the models of a given mode
     static func returnAllModelItemsName(mode: String) -> [String] {
+        let mode = TYPE(configValue: mode)?.rawValue ?? mode
         var selectedModels: [String] = []
         let allModels = loadAllModelItems()
         for model in allModels {
@@ -170,6 +160,28 @@ class Common {
             }
         }
         return false
+    }
+
+    /// True for a model the user added, false for one that ships with the app.
+    static func isUserModel(name: String) -> Bool {
+        let bundledModels = loadAllModelItemsFromBundle()
+        // An unreadable bundled list must never make a built-in model deletable.
+        return !bundledModels.isEmpty && !bundledModels.contains { $0.name == name }
+    }
+
+    /// True for a user model with no download link yet.
+    static func isLocalOnly(_ model: ModelItem) -> Bool {
+        !model.path.hasPrefix("http") && isUserModel(name: model.name)
+    }
+
+    /// The name shown in the model list: the file name up to the first ".".
+    static func displayName(of model: ModelItem) -> String {
+        model.name.firstIndex(of: ".").map { String(model.name.prefix(upTo: $0)) } ?? model.name
+    }
+
+    /// The model shown in the list under this exact name, nil when there is none.
+    static func modelItem(displayName: String) -> ModelItem? {
+        loadAllModelItems().first { self.displayName(of: $0) == displayName }
     }
 
     /// Informs whether the desired modelItem associated to a given document
