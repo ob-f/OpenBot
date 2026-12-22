@@ -140,6 +140,20 @@ flutter build apk --release         # 用于生成签名的可安装 APK
 - 按下 `刹车` 按钮，机器人将立即停止。如果我们再按住刹车一秒钟，机器人将开始倒退，直到在一秒钟内达到最大倒车速度。当我们松开刹车时，机器人将停止。
 - 通过左右倾斜控制器手机来转向机器人。
 
+### 语音控制
+
+你可以通过说话来驾驶机器人。应用会把你的语音直接发送到 Google 的 Gemini Live API，因此不需要服务器。
+
+1. 在 [aistudio.google.com/apikey](https://aistudio.google.com/apikey) 获取免费的 API 密钥。
+2. 点击屏幕右上角的麦克风按钮。第一次会打开设置菜单：点击 `Add API key`，粘贴密钥后点击 `Save`。以后要更换密钥，打开设置菜单并点击 `Change API key`。
+3. 使用麦克风按钮：
+   - 轻点以开启或关闭收听。
+   - 按住说话，说完后松开。
+
+可以试试 "go forward slowly for 2 seconds"、"turn on the lights"、"left indicator for 5 seconds"、"zigzag" 或 "draw the letter L" 等命令。随时说 "stop" 即可让机器人停下。
+
+密钥只保存在这部手机上。Gemini 的使用费用由该密钥所属的 Google 账号支付。
+
 ### 控制器设置界面
 
 下面是 `Controller Settings` 界面的图片：
@@ -149,6 +163,8 @@ flutter build apk --release         # 用于生成签名的可安装 APK
 - 服务器：显示当前服务器状态，并提供下拉菜单选择或更换服务器。
  
 - 噪声开关：通过开关启用或停用噪声模拟。
+
+- 语音：添加或更换[语音控制](#语音控制)使用的 Gemini API 密钥。
 
 <p float="left">
   <img src="../../docs/images/flutter_controller_setting.jpg" width="50%" />

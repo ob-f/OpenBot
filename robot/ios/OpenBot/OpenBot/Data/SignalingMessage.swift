@@ -83,6 +83,14 @@ struct VehicleStatusEvent: Codable {
     }
 }
 
+struct LedBrightnessEvent: Codable {
+    var status: LedBrightnessStatus
+
+    struct LedBrightnessStatus: Codable {
+        var LED_BRIGHTNESS: String
+    }
+}
+
 struct FragmentTypeEvent: Codable {
     var status: FragmentTypeStatus
 

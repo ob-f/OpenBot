@@ -18,15 +18,18 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import java.io.File;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import org.jetbrains.annotations.NotNull;
+import org.json.JSONException;
 import org.json.JSONObject;
 import org.openbot.app.robot.R;
 import org.openbot.app.robot.env.AudioPlayer;
 import org.openbot.app.robot.env.BotToControllerEventBus;
 import org.openbot.app.robot.env.ControllerToBotEventBus;
+import org.openbot.app.robot.env.LightCommands;
 import org.openbot.app.robot.env.PhoneController;
 import org.openbot.app.robot.env.SharedPreferencesManager;
 import org.openbot.app.robot.main.MainViewModel;
@@ -255,6 +258,71 @@ public abstract class ControlsFragment extends Fragment implements ServerListene
     }
   }
 
+  public static float parseMotorJsonField(JSONObject driveValue, String key) throws JSONException {
+    if (!driveValue.has(key)) return 0f;
+    Object v = driveValue.get(key);
+    if (v instanceof Number) return ((Number) v).floatValue();
+    return Float.parseFloat(String.valueOf(v));
+  }
+
+  public static Enums.SpeedMode speedModeFromMultiplierString(String multiplier) {
+    if (multiplier == null) return null;
+    switch (multiplier.trim().toUpperCase(Locale.US)) {
+      case "S":
+        return Enums.SpeedMode.SLOW;
+      case "M":
+        return Enums.SpeedMode.NORMAL;
+      case "F":
+        return Enums.SpeedMode.FAST;
+      default:
+        return null;
+    }
+  }
+
+  protected void applyRemoteSpeedMode(Enums.SpeedMode mode) {}
+
+  private void applyDriveCommandFromController(JSONObject event) {
+    try {
+      if (event.has("multiplier")) {
+        Enums.SpeedMode tier = speedModeFromMultiplierString(event.optString("multiplier", ""));
+        if (tier != null) applyRemoteSpeedMode(tier);
+      }
+      JSONObject driveValue = event.getJSONObject("driveCmd");
+      vehicle.setControl(
+          new Control(parseMotorJsonField(driveValue, "l"), parseMotorJsonField(driveValue, "r")));
+    } catch (JSONException e) {
+      Timber.e(e, "driveCmd parse");
+    }
+  }
+
+  private void applyLedCommandFromController(JSONObject event) {
+    try {
+      JSONObject ledValue = event.getJSONObject("ledCmd");
+      float front = parseMotorJsonField(ledValue, "f");
+      float back = parseMotorJsonField(ledValue, "b");
+      int percent =
+          (front > 1f || back > 1f)
+              ? Math.round((front + back) / 2f)
+              : Math.round(((front + back) / 2f) * 100f);
+      LightCommands.applyPercentSliderValue(vehicle, percent);
+    } catch (JSONException e) {
+      Timber.e(e, "ledCmd parse");
+    }
+  }
+
+  private void applyLedBrightnessFromController(JSONObject event) {
+    if (!event.has("value")) {
+      return;
+    }
+    int percent;
+    try {
+      percent = (int) Math.round(event.getDouble("value"));
+    } catch (JSONException e) {
+      percent = event.optInt("value", 0);
+    }
+    LightCommands.applyPercentSliderValue(vehicle, percent);
+  }
+
   private void handlePhoneControllerEvents() {
     String subscriber = this.getClass().getSimpleName();
     ControllerToBotEventBus.unsubscribe(subscriber);
@@ -267,13 +335,23 @@ public abstract class ControlsFragment extends Fragment implements ServerListene
           getActivity().runOnUiThread(() -> handleControllerEvent(event));
         },
         error -> Timber.e(error, "ControllerToBotEventBus error in %s", getClass().getSimpleName()),
-        event -> event.has("command") || event.has("driveCmd") || event.has("server"));
+        event ->
+            event.has("command")
+                || event.has("driveCmd")
+                || event.has("ledCmd")
+                || event.has("server"));
   }
 
   private void handleControllerEvent(JSONObject event) {
     try {
       if (event.has("server")) {
         updateServerSpinnerFromEvent(event);
+        return;
+      }
+      if (event.has("ledCmd")) {
+        if (ensureVehicleForCommand("ledCmd")) {
+          applyLedCommandFromController(event);
+        }
         return;
       }
 
@@ -287,7 +365,7 @@ public abstract class ControlsFragment extends Fragment implements ServerListene
 
       switch (commandType) {
         case Constants.CMD_DRIVE:
-          applyDriveCommand(event.getJSONObject("driveCmd"));
+          applyDriveCommandFromController(event);
           processControllerKeyData(Constants.CMD_DRIVE);
           break;
 
@@ -314,8 +392,21 @@ public abstract class ControlsFragment extends Fragment implements ServerListene
           processControllerKeyData(Constants.CMD_INDICATOR_STOP);
           break;
 
+        case Constants.CMD_LED_ON:
+          LightCommands.applyPercentSliderValue(vehicle, 100);
+          break;
+
+        case Constants.CMD_LED_OFF:
+          LightCommands.applyPercentSliderValue(vehicle, 0);
+          break;
+
+        case Constants.CMD_LED_BRIGHTNESS:
+          applyLedBrightnessFromController(event);
+          break;
+
         case Constants.CMD_CONNECTED:
           sendConnectedStatus();
+          LightCommands.broadcastBrightnessToController(vehicle.getLedBrightnessPercent());
           break;
 
         case Constants.CMD_DISCONNECTED:
@@ -351,11 +442,6 @@ public abstract class ControlsFragment extends Fragment implements ServerListene
       return false;
     }
     return true;
-  }
-
-  private void applyDriveCommand(JSONObject driveValue) {
-    vehicle.setControl(
-        new Control((float) driveValue.optDouble("l", 0), (float) driveValue.optDouble("r", 0)));
   }
 
   private void sendConnectedStatus() {

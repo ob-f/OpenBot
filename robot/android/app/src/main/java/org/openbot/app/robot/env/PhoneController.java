@@ -16,6 +16,7 @@ import okhttp3.WebSocket;
 import okhttp3.WebSocketListener;
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.openbot.app.robot.OpenBotApplication;
 import org.openbot.app.robot.R;
 import org.openbot.app.robot.customview.AutoFitSurfaceGlView;
 import org.openbot.app.robot.customview.WebRTCSurfaceView;
@@ -47,6 +48,10 @@ public class PhoneController {
   class DataReceived implements IDataReceived {
     @Override
     public void dataReceived(String commandStr) {
+      if (OpenBotApplication.vehicle != null
+          && LightCommands.setVehicleBrightness(commandStr, OpenBotApplication.vehicle)) {
+        return;
+      }
       ControllerToBotEventBus.emitEvent(commandStr);
     }
   }

@@ -140,6 +140,20 @@ flutter build apk --release         # 서명된 설치용 APK
 - `브레이크` 버튼을 누르면 로봇이 즉시 정지합니다. 브레이크를 1초 더 누르면 로봇이 후진을 시작하고 1초 이내에 최대 후진 속도에 도달합니다. 브레이크를 떼면 로봇은 정지합니다.
 - 로봇은 컨트롤러 폰을 왼쪽/오른쪽으로 기울여 조종합니다.
 
+### 음성 제어
+
+말로 로봇을 운전할 수 있습니다. 앱이 음성을 Google의 Gemini Live API로 바로 보내므로 서버가 필요하지 않습니다.
+
+1. [aistudio.google.com/apikey](https://aistudio.google.com/apikey)에서 무료 API 키를 받습니다.
+2. 화면 오른쪽 위의 마이크 버튼을 누릅니다. 처음에는 설정 메뉴가 열리니, `Add API key`를 누르고 키를 붙여 넣은 뒤 `Save`를 누릅니다. 나중에 키를 바꾸려면 설정 메뉴를 열고 `Change API key`를 누릅니다.
+3. 마이크 버튼을 사용합니다.
+   - 탭하면 듣기를 켜거나 끕니다.
+   - 길게 누른 채 말하고, 다 말하면 손을 뗍니다.
+
+"go forward slowly for 2 seconds", "turn on the lights", "left indicator for 5 seconds", "zigzag", "draw the letter L" 같은 명령을 사용해 보세요. 언제든지 "stop"이라고 말하면 로봇이 멈춥니다.
+
+키는 이 휴대폰에만 저장됩니다. Gemini 사용 요금은 키의 Google 계정으로 청구됩니다.
+
 ### 컨트롤러 설정 UI
 
 `Controller Settings` 화면의 모습입니다.
@@ -149,6 +163,8 @@ flutter build apk --release         # 서명된 설치용 APK
 - 서버: 현재 서버 상태를 보여 주며, 드롭다운으로 서버를 선택하거나 바꿀 수 있습니다.
  
 - 노이즈 토글: 스위치로 노이즈 시뮬레이션을 켜거나 끕니다.
+
+- 음성: [음성 제어](#음성-제어)에 쓰는 Gemini API 키를 추가하거나 바꿉니다.
 
 <p float="left">
   <img src="../../docs/images/flutter_controller_setting.jpg" width="50%" />

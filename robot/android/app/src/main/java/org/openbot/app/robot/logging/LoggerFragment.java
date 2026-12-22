@@ -557,7 +557,12 @@ public class LoggerFragment extends CameraFragment {
     runInBackground(this::sendControlToSensorService);
   }
 
-  private void setSpeedMode(Enums.SpeedMode speedMode) {
+  @Override
+  protected void applyRemoteSpeedMode(Enums.SpeedMode mode) {
+    setSpeedMode(mode);
+  }
+
+  protected void setSpeedMode(Enums.SpeedMode speedMode) {
     if (speedMode != null) {
       switch (speedMode) {
         case SLOW:

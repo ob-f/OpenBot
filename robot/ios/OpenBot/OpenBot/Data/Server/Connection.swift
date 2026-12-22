@@ -94,16 +94,61 @@ class Connection: sendInitialMessageDelegate, startStreamDelegate {
                         }
                     }
                     if command.contains("driveCmd") {
-                        NotificationCenter.default.post(name: .updateStringFromControllerApp, object: message);
+                        /// Speed S/M/F from voice drive
+                        if let mode = self.speedMode(from: String(command)) {
+                            gameController.setSpeedMode(mode)
+                        }
+                        NotificationCenter.default.post(name: .updateStringFromControllerApp, object: String(command));
+                    }
+                    if command.hasPrefix("LIGHT:") {
+                        self.setLights(from: String(command))
                     }
                     if command.contains("command"){
-                        NotificationCenter.default.post(name: .updateLightsCommandFromControllerApp, object: message);
+                        /// Indicators handled here so they work on every screen
+                        if !self.setIndicator(from: String(command)) {
+                            NotificationCenter.default.post(name: .updateLightsCommandFromControllerApp, object: String(command));
+                        }
                     }
                     print(command);
                 }
             }
             self.receiveMessage()
         }
+    }
+
+    /// Speed mode from the drive "multiplier" (S, M, F)
+    private func speedMode(from command: String) -> SpeedMode? {
+        if command.contains("\"multiplier\":\"S\"") { return .SLOW }
+        if command.contains("\"multiplier\":\"M\"") { return .NORMAL }
+        if command.contains("\"multiplier\":\"F\"") { return .FAST }
+        return nil
+    }
+
+    /// Lights from "LIGHT:0-100"
+    private func setLights(from command: String) {
+        guard let percent = Float(command.dropFirst("LIGHT:".count).trimmingCharacters(in: .whitespaces)),
+              percent.isFinite else {
+            return
+        }
+        gameController.setLedBrightness(percent: Int(max(0, min(100, percent)).rounded()))
+    }
+
+    /// Indicator from "{command: INDICATOR_*}", false for other commands
+    private func setIndicator(from command: String) -> Bool {
+        let event: IndicatorEvent
+        if command.contains("INDICATOR_LEFT") {
+            event = .LEFT
+        } else if command.contains("INDICATOR_RIGHT") {
+            event = .RIGHT
+        } else if command.contains("INDICATOR_STOP") {
+            event = .STOP
+        } else {
+            return false
+        }
+        if gameController.selectedControlMode != ControlMode.GAMEPAD {
+            gameController.setIndicator(keyCommand: event)
+        }
+        return true
     }
 
     /// function to parse the message for the connection and send it.

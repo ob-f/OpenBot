@@ -218,6 +218,30 @@ class bluetoothDataController: CMDeviceMotion, CBCentralManagerDelegate, CBPerip
         }
     }
 
+    /// Latest payload waiting for the link to be free
+    private var pendingPayload: String?
+
+    /// Sends now, or keeps the latest payload until the link is free
+    func sendDataWhenReady(payload: String) {
+        guard discoveredPeripheral != nil, writeCharacteristics != nil else {
+            return
+        }
+        if discoveredPeripheral.canSendWriteWithoutResponse {
+            pendingPayload = nil
+            sendData(payload: payload)
+        } else {
+            pendingPayload = payload
+        }
+    }
+
+    /// iOS calls this when the link is free again
+    func peripheralIsReady(toSendWriteWithoutResponse peripheral: CBPeripheral) {
+        if let payload = pendingPayload {
+            pendingPayload = nil
+            sendData(payload: payload)
+        }
+    }
+
     func sendDataFromJs(payloadData: String) {
         let dataToSend: Data? = payloadData.data(using: String.Encoding.utf8)
         if (dataToSend != nil && discoveredPeripheral != nil) {
