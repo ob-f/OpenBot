@@ -45,6 +45,7 @@ public class SharedPreferencesManager {
   private static final String DELAY = "DELAY";
   private static final String PROJECTS_LIST = "PROJECTS_LIST";
   private static final String LF_PRESET = "LINE_FOLLOWER_PRESET";
+  private static final String LF_CUSTOM_RGB = "LINE_FOLLOWER_CUSTOM_RGB";
   private static final String LF_SENSITIVITY = "LINE_FOLLOWER_SENSITIVITY";
   private static final String LF_MIN_AREA = "LINE_FOLLOWER_MIN_AREA";
   private static final String LF_ROIS = "LINE_FOLLOWER_ROIS";
@@ -226,8 +227,7 @@ public class SharedPreferencesManager {
   public LineFollowerSettings getLineFollowerSettings() {
     LineFollowerSettings s = new LineFollowerSettings();
     s.preset = ColorPreset.fromName(preferences.getString(LF_PRESET, s.preset.name()));
-    // The custom colour is not kept, so Custom falls back to black.
-    if (s.preset == ColorPreset.CUSTOM) s.preset = ColorPreset.BLACK;
+    s.customRgb = preferences.getInt(LF_CUSTOM_RGB, s.customRgb);
     s.sensitivity = preferences.getInt(LF_SENSITIVITY, s.sensitivity);
     s.minContourArea = preferences.getInt(LF_MIN_AREA, s.minContourArea);
     s.roiFromCsv(preferences.getString(LF_ROIS, null));
@@ -239,6 +239,7 @@ public class SharedPreferencesManager {
     preferences
         .edit()
         .putString(LF_PRESET, s.preset.name())
+        .putInt(LF_CUSTOM_RGB, s.customRgb)
         .putInt(LF_SENSITIVITY, s.sensitivity)
         .putInt(LF_MIN_AREA, s.minContourArea)
         .putString(LF_ROIS, s.roiToCsv())
