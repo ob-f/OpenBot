@@ -158,6 +158,49 @@
     <string name="tile_robot_info">रोबोट जानकारी</string>
     <string name="tile_autopilot">ऑटोपायलट</string>
     <string name="tile_object_nav">ऑब्जेक्ट ट्रैकिंग</string>
+    <string name="tile_line_follower">लाइन फॉलोअर</string>
+    <string name="line_follower_line_colour">लाइन का रंग</string>
+    <string name="line_follower_latency">विलंबता</string>
+    <string name="line_follower_coverage">कवरेज</string>
+    <string name="line_follower_custom_title">अपना लाइन रंग (RGB, 0-255)</string>
+    <string name="line_follower_red">लाल</string>
+    <string name="line_follower_green">हरा</string>
+    <string name="line_follower_blue">नीला</string>
+    <string name="line_follower_show_mask">मास्क दिखाएँ</string>
+    <string name="line_follower_sensitivity">संवेदनशीलता</string>
+    <string name="line_follower_steering">स्टीयरिंग</string>
+    <string name="line_follower_reset_defaults">डिफ़ॉल्ट पर लौटाएँ</string>
+    <string name="line_follower_damping">स्थिरता</string>
+    <string name="line_follower_max_correction">मोड़</string>
+    <string name="line_follower_min_speed">बैकस्पिन</string>
+    <string name="line_follower_connect_first">पहले रोबोट कनेक्ट करें (USB या Bluetooth)</string>
+    <string name="line_follower_camera_not_ready">कैमरा चित्र का इंतज़ार करें</string>
+    <string name="line_follower_state_idle">कैमरे का इंतज़ार</string>
+    <string name="line_follower_state_ready">तैयार</string>
+    <string name="line_follower_state_tracking">लाइन का पीछा कर रहा है</string>
+    <string name="line_follower_state_line_lost">लाइन खो गई</string>
+    <string name="line_follower_state_pivoting">लाइन ढूंढने के लिए घूम रहा है</string>
+    <string name="line_follower_state_corner">मोड़ पर घूम रहा है</string>
+    <string name="line_follower_state_recovering">लाइन फिर मिल गई</string>
+    <string name="line_follower_state_stopped">रुका हुआ</string>
+    <string name="line_follower_state_error">त्रुटि</string>
+    <string name="line_follower_reason_user">उपयोगकर्ता ने रोका</string>
+    <string name="line_follower_reason_paused">रुका हुआ (पॉज़)</string>
+    <string name="line_follower_reason_line_ended">लाइन खत्म</string>
+    <string name="line_follower_reason_camera">कैमरा चित्र नहीं भेज रहा</string>
+    <string name="line_follower_reason_connection">रोबोट से कनेक्शन टूट गया</string>
+    <string name="line_follower_reason_low_fps">फ़ोन बहुत धीमा है (5 fps से कम)</string>
+    <string name="line_follower_reason_manual">मैन्युअल ड्राइव ने नियंत्रण लिया</string>
+    <string name="line_follower_reason_error">कुछ गलत हो गया</string>
+    <string-array name="line_follower_colours">
+        <item>काला</item>
+        <item>सफ़ेद</item>
+        <item>लाल</item>
+        <item>हरा</item>
+        <item>नीला</item>
+        <item>पीला</item>
+        <item>कस्टम</item>
+    </string-array>
     <string name="tile_point_goal_navigation">लक्ष्य नेविगेशन</string>
     <string name="tile_model_management">मॉडल प्रबंधन</string>
     <string name="tile_default_mode">डिफ़ॉल्ट</string>

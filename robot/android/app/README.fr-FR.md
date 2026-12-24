@@ -166,6 +166,10 @@ Notez que ce fragment nécessite ARCore et la permission de la caméra. Si votre
 <img src="../../../docs/images/screen_point_goal_nav.gif" alt="Texte alternatif" width="50%" />
 </p>
 
+### Suiveur de Ligne
+
+Suit une ligne au sol avec la caméra du téléphone ; aucun modèle d'IA n'est nécessaire. Fixe le téléphone vers l'avant et un peu vers le bas ; l'application mesure l'inclinaison de la caméra avec le capteur de gravité. Choisis la couleur de la ligne, ou `Personnalisée` et saisis ses valeurs rouge, vert et bleu (0-255). Pose le robot sur la ligne et active le `Mode automatique` ; désactive-le pour l'arrêter, et conduire avec l'application manette prend le contrôle. Le robot ralentit dans les courbes, pivote sur place dans les virages aigus et se retourne vers la ligne s'il la perd. Il s'arrête quand la ligne se termine, que la caméra se bloque, que la fréquence d'images est trop basse ou que la connexion est perdue. `Direction` règle la force du braquage ; `Sensibilité`, `Virage`, `Rétrorotation` et `Stabilité` affinent la détection de la ligne et les virages.
+
 ### Gestion des Modèles
 
 Tous les modèles sont quantifiés pour de meilleures performances sur les appareils embarqués. Veuillez vous référer à la section ci-dessous pour une brève description des modèles disponibles et des résultats des benchmarks. La [moyenne de précision moyenne (mAP)](https://kharshit.github.io/blog/2019/09/20/evaluation-metrics-for-object-detection-and-segmentation) est calculée sur l'ensemble de validation du [COCO Detection 2017](https://cocodataset.org/#detection-2017). Chaque modèle est exécuté pendant environ 1 minute ; le temps d'inférence est moyenné sur les 100 dernières images et rapporté en images par seconde (fps). Notez que les modèles avec une résolution d'entrée plus grande peuvent être meilleurs pour les petits objets malgré une mAP plus faible.

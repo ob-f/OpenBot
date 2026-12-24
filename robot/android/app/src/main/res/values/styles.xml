@@ -56,4 +56,9 @@
         <item name="colorPrimaryDark">@color/lightGray</item>
     </style>
 
+    <!-- Line Follower panel: full width in portrait, 400dp on the right in landscape. -->
+    <style name="LineFollowerSheet">
+        <item name="android:layout_width">match_parent</item>
+    </style>
+
 </resources>

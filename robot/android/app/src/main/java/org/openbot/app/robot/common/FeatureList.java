@@ -36,6 +36,7 @@ public class FeatureList {
   public static final String AUTOPILOT = "Autopilot";
   public static final String PERSON_FOLLOWING = "Person Following";
   public static final String OBJECT_NAV = "Object Tracking";
+  public static final String LINE_FOLLOWER = "Line Follower";
   public static final String MODEL_MANAGEMENT = "Model Management";
   public static final String POINT_GOAL_NAVIGATION = "Point Goal Navigation";
   public static final String AUTONOMOUS_DRIVING = "Autonomous Driving";
@@ -95,6 +96,9 @@ public class FeatureList {
     subCategories.add(
         new SubCategory(
             OBJECT_NAV, R.string.tile_object_nav, R.drawable.ic_person_search, "#E7CE88"));
+    subCategories.add(
+        new SubCategory(
+            LINE_FOLLOWER, R.string.tile_line_follower, R.drawable.ic_line_follower, "#E8749F"));
     subCategories.add(
         new SubCategory(
             POINT_GOAL_NAVIGATION,

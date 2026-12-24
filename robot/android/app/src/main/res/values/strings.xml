@@ -249,6 +249,49 @@
     <string name="tile_robot_info">Robot Info</string>
     <string name="tile_autopilot">Autopilot</string>
     <string name="tile_object_nav">Object Tracking</string>
+    <string name="tile_line_follower">Line Follower</string>
+    <string name="line_follower_line_colour">Line colour</string>
+    <string name="line_follower_latency">Latency</string>
+    <string name="line_follower_coverage">Coverage</string>
+    <string name="line_follower_custom_title">Custom line colour (RGB, 0-255)</string>
+    <string name="line_follower_red">Red</string>
+    <string name="line_follower_green">Green</string>
+    <string name="line_follower_blue">Blue</string>
+    <string name="line_follower_show_mask">Show mask</string>
+    <string name="line_follower_sensitivity">Sensitivity</string>
+    <string name="line_follower_steering">Steering</string>
+    <string name="line_follower_reset_defaults">Reset to defaults</string>
+    <string name="line_follower_damping">Stability</string>
+    <string name="line_follower_max_correction">Sharpness</string>
+    <string name="line_follower_min_speed">Backspin</string>
+    <string name="line_follower_connect_first">Connect the robot first (USB or Bluetooth)</string>
+    <string name="line_follower_camera_not_ready">Wait for the camera picture</string>
+    <string name="line_follower_state_idle">Waiting for camera</string>
+    <string name="line_follower_state_ready">Ready</string>
+    <string name="line_follower_state_tracking">Following the line</string>
+    <string name="line_follower_state_line_lost">Line lost</string>
+    <string name="line_follower_state_pivoting">Turning to find line</string>
+    <string name="line_follower_state_corner">Turning at corner</string>
+    <string name="line_follower_state_recovering">Line found again</string>
+    <string name="line_follower_state_stopped">Stopped</string>
+    <string name="line_follower_state_error">Error</string>
+    <string name="line_follower_reason_user">Stopped by user</string>
+    <string name="line_follower_reason_paused">Paused</string>
+    <string name="line_follower_reason_line_ended">Line finished</string>
+    <string name="line_follower_reason_camera">Camera stopped sending pictures</string>
+    <string name="line_follower_reason_connection">Robot connection lost</string>
+    <string name="line_follower_reason_low_fps">Phone too slow (under 5 fps)</string>
+    <string name="line_follower_reason_manual">Manual drive took over</string>
+    <string name="line_follower_reason_error">Something went wrong</string>
+    <string-array name="line_follower_colours">
+        <item>Black</item>
+        <item>White</item>
+        <item>Red</item>
+        <item>Green</item>
+        <item>Blue</item>
+        <item>Yellow</item>
+        <item>Custom</item>
+    </string-array>
     <string name="tile_point_goal_navigation">Point Goal Navigation</string>
     <string name="tile_model_management">Model Management</string>
     <string name="tile_default_mode">Default</string>

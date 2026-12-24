@@ -166,6 +166,10 @@ Beachten Sie, dass dieses Fragment ARCore und Kameraberechtigung erfordert. Wenn
 <img src="../../../docs/images/screen_point_goal_nav.gif" alt="Alt-Text" width="50%" />
 </p>
 
+### Linienfolger
+
+Folgt einer Linie auf dem Boden mit der Handykamera; kein KI-Modell nötig. Montiere das Handy nach vorne und etwas nach unten blickend; die App misst die Neigung der Kamera mit dem Schwerkraftsensor. Wähle die Linienfarbe oder `Eigene` und gib Rot-, Grün- und Blauwert (0-255) ein. Stelle den Roboter auf die Linie und schalte den `Automatik-Modus` ein; ausschalten hält ihn an, und Fahren mit der Controller-App übernimmt die Steuerung. Der Roboter bremst vor Kurven, dreht an spitzen Ecken auf der Stelle und dreht sich zur Linie zurück, wenn er sie verliert. Er hält an, wenn die Linie endet, die Kamera hängt, die Bildrate zu niedrig ist oder die Verbindung abbricht. `Lenkung` legt fest, wie stark er lenkt; `Empfindlichkeit`, `Kurve`, `Rückdrehen` und `Stabilität` passen Linienerkennung und Drehen fein an.
+
 ### Modellverwaltung
 
 Alle Modelle sind quantisiert, um eine bessere Leistung auf eingebetteten Geräten zu erzielen. Bitte beziehen Sie sich auf den untenstehenden Abschnitt für eine kurze Beschreibung der verfügbaren Modelle und Benchmark-Ergebnisse. Die [mean Average Precision (mAP)](https://kharshit.github.io/blog/2019/09/20/evaluation-metrics-for-object-detection-and-segmentation) wird auf dem Validierungssatz des [COCO Detection 2017](https://cocodataset.org/#detection-2017) Datensatzes berechnet. Jedes Modell wird etwa 1 Minute lang ausgeführt; die Inferenzzeit wird über die letzten 100 Frames gemittelt und in Frames pro Sekunde (fps) angegeben. Beachten Sie, dass Modelle mit höherer Eingangsauflösung trotz niedrigerer mAP besser für kleinere Objekte geeignet sein könnten.

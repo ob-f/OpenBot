@@ -158,6 +158,49 @@
     <string name="tile_robot_info">Infos robot</string>
     <string name="tile_autopilot">Autopilote</string>
     <string name="tile_object_nav">Suivi d\'objet</string>
+    <string name="tile_line_follower">Suiveur de ligne</string>
+    <string name="line_follower_line_colour">Couleur de ligne</string>
+    <string name="line_follower_latency">Latence</string>
+    <string name="line_follower_coverage">Couverture</string>
+    <string name="line_follower_custom_title">Couleur de ligne personnalisée (RVB, 0-255)</string>
+    <string name="line_follower_red">Rouge</string>
+    <string name="line_follower_green">Vert</string>
+    <string name="line_follower_blue">Bleu</string>
+    <string name="line_follower_show_mask">Afficher le masque</string>
+    <string name="line_follower_sensitivity">Sensibilité</string>
+    <string name="line_follower_steering">Direction</string>
+    <string name="line_follower_reset_defaults">Valeurs par défaut</string>
+    <string name="line_follower_damping">Stabilité</string>
+    <string name="line_follower_max_correction">Virage</string>
+    <string name="line_follower_min_speed">Rétrorotation</string>
+    <string name="line_follower_connect_first">Connectez d\'abord le robot (USB ou Bluetooth)</string>
+    <string name="line_follower_camera_not_ready">Attendez l\'image de la caméra</string>
+    <string name="line_follower_state_idle">En attente de la caméra</string>
+    <string name="line_follower_state_ready">Prêt</string>
+    <string name="line_follower_state_tracking">Suit la ligne</string>
+    <string name="line_follower_state_line_lost">Ligne perdue</string>
+    <string name="line_follower_state_pivoting">Rotation pour retrouver la ligne</string>
+    <string name="line_follower_state_corner">Virage au coin</string>
+    <string name="line_follower_state_recovering">Ligne retrouvée</string>
+    <string name="line_follower_state_stopped">Arrêté</string>
+    <string name="line_follower_state_error">Erreur</string>
+    <string name="line_follower_reason_user">Arrêté par l\'utilisateur</string>
+    <string name="line_follower_reason_paused">En pause</string>
+    <string name="line_follower_reason_line_ended">Fin de la ligne</string>
+    <string name="line_follower_reason_camera">La caméra n\'envoie plus d\'images</string>
+    <string name="line_follower_reason_connection">Connexion au robot perdue</string>
+    <string name="line_follower_reason_low_fps">Téléphone trop lent (moins de 5 fps)</string>
+    <string name="line_follower_reason_manual">La conduite manuelle a pris le relais</string>
+    <string name="line_follower_reason_error">Une erreur est survenue</string>
+    <string-array name="line_follower_colours">
+        <item>Noir</item>
+        <item>Blanc</item>
+        <item>Rouge</item>
+        <item>Vert</item>
+        <item>Bleu</item>
+        <item>Jaune</item>
+        <item>Personnalisée</item>
+    </string-array>
     <string name="tile_point_goal_navigation">Navigation ciblée</string>
     <string name="tile_model_management">Gestion des modèles</string>
     <string name="tile_default_mode">Par défaut</string>

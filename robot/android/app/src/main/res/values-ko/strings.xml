@@ -158,6 +158,49 @@
     <string name="tile_robot_info">로봇 정보</string>
     <string name="tile_autopilot">자율주행</string>
     <string name="tile_object_nav">객체 추적</string>
+    <string name="tile_line_follower">라인 추종</string>
+    <string name="line_follower_line_colour">선 색상</string>
+    <string name="line_follower_latency">지연</string>
+    <string name="line_follower_coverage">커버리지</string>
+    <string name="line_follower_custom_title">사용자 선 색상 (RGB, 0-255)</string>
+    <string name="line_follower_red">빨강</string>
+    <string name="line_follower_green">초록</string>
+    <string name="line_follower_blue">파랑</string>
+    <string name="line_follower_show_mask">마스크 보기</string>
+    <string name="line_follower_sensitivity">민감도</string>
+    <string name="line_follower_steering">조향</string>
+    <string name="line_follower_reset_defaults">기본값으로 재설정</string>
+    <string name="line_follower_damping">안정성</string>
+    <string name="line_follower_max_correction">회전</string>
+    <string name="line_follower_min_speed">후진 회전</string>
+    <string name="line_follower_connect_first">먼저 로봇을 연결하세요 (USB 또는 Bluetooth)</string>
+    <string name="line_follower_camera_not_ready">카메라 화면을 기다리세요</string>
+    <string name="line_follower_state_idle">카메라 대기 중</string>
+    <string name="line_follower_state_ready">준비됨</string>
+    <string name="line_follower_state_tracking">선을 따라가는 중</string>
+    <string name="line_follower_state_line_lost">선을 놓침</string>
+    <string name="line_follower_state_pivoting">선을 찾으려고 회전 중</string>
+    <string name="line_follower_state_corner">모서리에서 회전 중</string>
+    <string name="line_follower_state_recovering">선을 다시 찾음</string>
+    <string name="line_follower_state_stopped">정지됨</string>
+    <string name="line_follower_state_error">오류</string>
+    <string name="line_follower_reason_user">사용자가 정지함</string>
+    <string name="line_follower_reason_paused">일시정지됨</string>
+    <string name="line_follower_reason_line_ended">선이 끝남</string>
+    <string name="line_follower_reason_camera">카메라가 영상을 보내지 않음</string>
+    <string name="line_follower_reason_connection">로봇 연결이 끊어짐</string>
+    <string name="line_follower_reason_low_fps">휴대폰이 너무 느림 (5 fps 미만)</string>
+    <string name="line_follower_reason_manual">수동 조종으로 전환됨</string>
+    <string name="line_follower_reason_error">문제가 발생했습니다</string>
+    <string-array name="line_follower_colours">
+        <item>검정</item>
+        <item>흰색</item>
+        <item>빨강</item>
+        <item>초록</item>
+        <item>파랑</item>
+        <item>노랑</item>
+        <item>사용자 지정</item>
+    </string-array>
     <string name="tile_point_goal_navigation">목표 내비게이션</string>
     <string name="tile_model_management">모델 관리</string>
     <string name="tile_default_mode">기본값</string>
