@@ -159,7 +159,6 @@
     <string name="tile_autopilot">자율주행</string>
     <string name="tile_object_nav">객체 추적</string>
     <string name="tile_line_follower">라인 추종</string>
-    <string name="line_follower_opencv_failed">OpenCV를 불러올 수 없습니다</string>
     <string name="line_follower_line_colour">선 색상</string>
     <string name="line_follower_latency">지연</string>
     <string name="line_follower_coverage">커버리지</string>

@@ -45,7 +45,6 @@
 -keep class org.tensorflow.lite.** { *; }
 -keep class com.google.ar.core.** { *; }
 -keep class pl.droidsonroids.gif.** { *; }
--keep class org.opencv.** { *; }
 
 # Libraries that use reflection.
 -keep class com.felhr.** { *; }

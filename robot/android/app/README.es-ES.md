@@ -168,7 +168,7 @@ Ten en cuenta que este fragmento requiere ARCore y permiso de cámara. Si tu dis
 
 ### Seguidor de Línea
 
-Sigue una línea en el suelo con la cámara del teléfono (OpenCV); no necesita un modelo de IA. Monta el teléfono mirando hacia delante y un poco hacia abajo; la app mide la inclinación de la cámara con el sensor de gravedad. Elige el color de la línea, o `Personalizado` y escribe sus valores de rojo, verde y azul (0-255). Pon el robot sobre la línea y activa el `Modo automático`; desactívalo para pararlo, y conducir con la app del mando toma el control. El robot frena en las curvas, gira sobre sí mismo en las esquinas agudas y vuelve hacia la línea si la pierde. Se para cuando la línea termina, la cámara se bloquea, la tasa de imágenes es demasiado baja o se pierde la conexión. `Dirección` ajusta la fuerza del giro; `Sensibilidad`, `Giro`, `Retroceso` y `Estabilidad` afinan la detección de la línea y los giros.
+Sigue una línea en el suelo con la cámara del teléfono; no necesita un modelo de IA. Monta el teléfono mirando hacia delante y un poco hacia abajo; la app mide la inclinación de la cámara con el sensor de gravedad. Elige el color de la línea, o `Personalizado` y escribe sus valores de rojo, verde y azul (0-255). Pon el robot sobre la línea y activa el `Modo automático`; desactívalo para pararlo, y conducir con la app del mando toma el control. El robot frena en las curvas, gira sobre sí mismo en las esquinas agudas y vuelve hacia la línea si la pierde. Se para cuando la línea termina, la cámara se bloquea, la tasa de imágenes es demasiado baja o se pierde la conexión. `Dirección` ajusta la fuerza del giro; `Sensibilidad`, `Giro`, `Retroceso` y `Estabilidad` afinan la detección de la línea y los giros.
 
 ### Gestión de Modelos
 

@@ -159,7 +159,6 @@
     <string name="tile_autopilot">Autopilot</string>
     <string name="tile_object_nav">Objekt-&#8203;Verfolgung</string>
     <string name="tile_line_follower">Linien-&#8203;Folger</string>
-    <string name="line_follower_opencv_failed">OpenCV konnte nicht geladen werden</string>
     <string name="line_follower_line_colour">Linienfarbe</string>
     <string name="line_follower_latency">Latenz</string>
     <string name="line_follower_coverage">Abdeckung</string>

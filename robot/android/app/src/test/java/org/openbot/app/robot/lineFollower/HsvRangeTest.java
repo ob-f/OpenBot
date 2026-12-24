@@ -13,23 +13,12 @@ public class HsvRangeTest {
   public void normalHue_doesNotWrap() {
     HsvRange range = new HsvRange(40, 85, 80, 255, 50, 255);
     assertFalse(range.wrapsHue());
-    assertArrayEquals(new double[] {40, 80, 50}, range.lowerA(), 0);
-    assertArrayEquals(new double[] {85, 255, 255}, range.upperA(), 0);
   }
 
   @Test
-  public void redHue_wrapsIntoTwoRanges() {
+  public void redHue_wrapsAndContainsBothEnds() {
     HsvRange range = new HsvRange(170, 10, 100, 255, 70, 255);
     assertTrue(range.wrapsHue());
-    assertArrayEquals(new double[] {170, 100, 70}, range.lowerA(), 0);
-    assertArrayEquals(new double[] {179, 255, 255}, range.upperA(), 0);
-    assertArrayEquals(new double[] {0, 100, 70}, range.lowerB(), 0);
-    assertArrayEquals(new double[] {10, 255, 255}, range.upperB(), 0);
-  }
-
-  @Test
-  public void redHue_containsBothEnds() {
-    HsvRange range = new HsvRange(170, 10, 100, 255, 70, 255);
     assertTrue(range.contains(175, 200, 200));
     assertTrue(range.contains(5, 200, 200));
     assertFalse(range.contains(90, 200, 200));
@@ -62,7 +51,7 @@ public class HsvRangeTest {
   }
 
   @Test
-  public void toHsv_usesOpenCvUnits() {
+  public void toHsv_usesRangeUnits() {
     assertArrayEquals(new int[] {0, 255, 255}, HsvRange.toHsv(255, 0, 0));
     assertArrayEquals(new int[] {60, 255, 255}, HsvRange.toHsv(0, 255, 0));
     assertArrayEquals(new int[] {120, 255, 128}, HsvRange.toHsv(0, 0, 128));

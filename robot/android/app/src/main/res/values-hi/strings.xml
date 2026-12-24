@@ -159,7 +159,6 @@
     <string name="tile_autopilot">ऑटोपायलट</string>
     <string name="tile_object_nav">ऑब्जेक्ट ट्रैकिंग</string>
     <string name="tile_line_follower">लाइन फॉलोअर</string>
-    <string name="line_follower_opencv_failed">OpenCV लोड नहीं हो सका</string>
     <string name="line_follower_line_colour">लाइन का रंग</string>
     <string name="line_follower_latency">विलंबता</string>
     <string name="line_follower_coverage">कवरेज</string>

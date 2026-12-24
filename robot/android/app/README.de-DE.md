@@ -168,7 +168,7 @@ Beachten Sie, dass dieses Fragment ARCore und Kameraberechtigung erfordert. Wenn
 
 ### Linienfolger
 
-Folgt einer Linie auf dem Boden mit der Handykamera (OpenCV); kein KI-Modell nötig. Montiere das Handy nach vorne und etwas nach unten blickend; die App misst die Neigung der Kamera mit dem Schwerkraftsensor. Wähle die Linienfarbe oder `Eigene` und gib Rot-, Grün- und Blauwert (0-255) ein. Stelle den Roboter auf die Linie und schalte den `Automatik-Modus` ein; ausschalten hält ihn an, und Fahren mit der Controller-App übernimmt die Steuerung. Der Roboter bremst vor Kurven, dreht an spitzen Ecken auf der Stelle und dreht sich zur Linie zurück, wenn er sie verliert. Er hält an, wenn die Linie endet, die Kamera hängt, die Bildrate zu niedrig ist oder die Verbindung abbricht. `Lenkung` legt fest, wie stark er lenkt; `Empfindlichkeit`, `Kurve`, `Rückdrehen` und `Stabilität` passen Linienerkennung und Drehen fein an.
+Folgt einer Linie auf dem Boden mit der Handykamera; kein KI-Modell nötig. Montiere das Handy nach vorne und etwas nach unten blickend; die App misst die Neigung der Kamera mit dem Schwerkraftsensor. Wähle die Linienfarbe oder `Eigene` und gib Rot-, Grün- und Blauwert (0-255) ein. Stelle den Roboter auf die Linie und schalte den `Automatik-Modus` ein; ausschalten hält ihn an, und Fahren mit der Controller-App übernimmt die Steuerung. Der Roboter bremst vor Kurven, dreht an spitzen Ecken auf der Stelle und dreht sich zur Linie zurück, wenn er sie verliert. Er hält an, wenn die Linie endet, die Kamera hängt, die Bildrate zu niedrig ist oder die Verbindung abbricht. `Lenkung` legt fest, wie stark er lenkt; `Empfindlichkeit`, `Kurve`, `Rückdrehen` und `Stabilität` passen Linienerkennung und Drehen fein an.
 
 ### Modellverwaltung
 

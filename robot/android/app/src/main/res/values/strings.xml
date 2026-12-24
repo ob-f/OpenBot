@@ -250,7 +250,6 @@
     <string name="tile_autopilot">Autopilot</string>
     <string name="tile_object_nav">Object Tracking</string>
     <string name="tile_line_follower">Line Follower</string>
-    <string name="line_follower_opencv_failed">OpenCV could not be loaded</string>
     <string name="line_follower_line_colour">Line colour</string>
     <string name="line_follower_latency">Latency</string>
     <string name="line_follower_coverage">Coverage</string>

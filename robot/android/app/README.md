@@ -169,7 +169,7 @@ Note that this fragment requires ARCore and camera permission. If your device do
 
 ### Line Follower
 
-Follows a line on the floor with the phone camera (OpenCV); no AI model is needed. Mount the phone looking forward and a little down; the app measures the camera tilt with the phone's gravity sensor. Choose the line colour, or pick `Custom` and enter its red, green and blue values (0-255). Put the robot on the line and switch on `Auto Mode`; switch it off to stop, and driving with the controller app takes over. The robot slows down for bends, turns on the spot at sharp corners and turns back toward the line if it loses it. It stops when the line ends, the camera stalls, the frame rate is too low or the connection is lost. `Steering` sets how strongly it steers; `Sensitivity`, `Sharpness`, `Backspin` and `Stability` fine-tune line detection and turning.
+Follows a line on the floor with the phone camera; no AI model is needed. Mount the phone looking forward and a little down; the app measures the camera tilt with the phone's gravity sensor. Choose the line colour, or pick `Custom` and enter its red, green and blue values (0-255). Put the robot on the line and switch on `Auto Mode`; switch it off to stop, and driving with the controller app takes over. The robot slows down for bends, turns on the spot at sharp corners and turns back toward the line if it loses it. It stops when the line ends, the camera stalls, the frame rate is too low or the connection is lost. `Steering` sets how strongly it steers; `Sensitivity`, `Sharpness`, `Backspin` and `Stability` fine-tune line detection and turning.
 
 ### Model Management
 

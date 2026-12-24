@@ -49,12 +49,6 @@ import org.openbot.app.robot.utils.Constants;
 import org.openbot.app.robot.utils.Enums;
 import org.openbot.app.robot.vehicle.Control;
 import org.openbot.app.robot.vehicle.MotorDriver;
-import org.opencv.android.OpenCVLoader;
-import org.opencv.android.Utils;
-import org.opencv.core.Core;
-import org.opencv.core.Mat;
-import org.opencv.imgproc.Imgproc;
-import timber.log.Timber;
 
 public class LineFollowerFragment extends CameraFragment {
   // Portrait order; CameraFragment swaps it in landscape.
@@ -74,7 +68,6 @@ public class LineFollowerFragment extends CameraFragment {
   private static final float MANUAL_OVERRIDE_MIN = 0.05f;
 
   private FragmentLineFollowerBinding binding;
-  private boolean openCvReady;
   private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
   // UI thread state.
@@ -119,15 +112,11 @@ public class LineFollowerFragment extends CameraFragment {
   // Camera thread state, guarded by frameLock.
   private final Object frameLock = new Object();
   private boolean viewDestroyed;
-  private Mat raw;
-  private Mat upright;
-  // Small grey copies of this and the last frame, to detect motion.
-  private Mat gray;
-  private Mat thumb;
-  private Mat lastThumb;
-  private Mat thumbDiff;
-  private LineDetector detector;
+  private final LineFrame frame = new LineFrame();
+  private final PictureMotion pictureMotion = new PictureMotion();
+  private final LineDetector detector = new LineDetector();
   private final Bitmap[] maskBitmaps = new Bitmap[2];
+  private int[] maskPixels = new int[0];
   private int maskIndex;
   private long lastMaskMs;
   private double lineCoverage;
@@ -135,7 +124,6 @@ public class LineFollowerFragment extends CameraFragment {
   private final LineCandidates candidates = new LineCandidates();
   private final LineTracker tracker = new LineTracker();
   private final LinePath linePath = new LinePath();
-  private byte[] maskBytes;
   private BirdsEyeMapper birdsEye;
   private double birdsEyeTiltDeg;
   private final int[] roiTop = new int[LineCandidates.ROI_COUNT];
@@ -145,13 +133,6 @@ public class LineFollowerFragment extends CameraFragment {
   private long lastFrameTimeMs;
   private long lowFpsSinceMs;
   private long lastUiUpdateMs;
-
-  @Override
-  public void onCreate(@Nullable Bundle savedInstanceState) {
-    super.onCreate(savedInstanceState);
-    openCvReady = OpenCVLoader.initLocal();
-    if (!openCvReady) Timber.e("OpenCV failed to load");
-  }
 
   @Override
   public View onCreateView(
@@ -167,7 +148,6 @@ public class LineFollowerFragment extends CameraFragment {
     synchronized (frameLock) {
       viewDestroyed = false;
     }
-    if (!openCvReady) toast(R.string.line_follower_opencv_failed);
     setupConnectionToggles();
 
     settings = preferencesManager.getLineFollowerSettings();
@@ -806,24 +786,13 @@ public class LineFollowerFragment extends CameraFragment {
     mainHandler.removeCallbacksAndMessages(null);
     synchronized (frameLock) {
       viewDestroyed = true;
-      if (raw != null) raw.release();
-      if (upright != null) upright.release();
-      if (detector != null) detector.release();
-      for (Mat m : new Mat[] {gray, thumb, lastThumb, thumbDiff}) if (m != null) m.release();
-      raw = null;
-      upright = null;
-      detector = null;
-      gray = null;
-      thumb = null;
-      lastThumb = null;
-      thumbDiff = null;
+      pictureMotion.reset();
     }
     super.onDestroyView();
   }
 
   @Override
   protected void processFrame(Bitmap image, ImageProxy imageProxy) {
-    if (!openCvReady) return;
     long now = SystemClock.elapsedRealtime();
     long frameStartNs = SystemClock.elapsedRealtimeNanos();
     // Skip frames above the max rate to save battery.
@@ -835,18 +804,15 @@ public class LineFollowerFragment extends CameraFragment {
     LineTrackingResult result;
     double motion;
     synchronized (frameLock) {
-      // A late frame after the view is gone must not allocate.
+      // Ignore a late frame after the view is gone.
       if (viewDestroyed) return;
-      if (raw == null) raw = new Mat();
-      if (upright == null) upright = new Mat();
-      if (detector == null) detector = new LineDetector();
-      // Mat buffers are reused every frame.
-      Utils.bitmapToMat(image, raw);
-      Mat frame = rotateUpright(raw, rotation, upright);
-      if (frame.cols() != imageWidth || frame.rows() != imageHeight) birdsEye = null;
-      imageWidth = frame.cols();
-      imageHeight = frame.rows();
-      motion = pictureMotion(frame);
+      frame.load(image, rotation);
+      int width = frame.width();
+      int height = frame.height();
+      if (width != imageWidth || height != imageHeight) birdsEye = null;
+      imageWidth = width;
+      imageHeight = height;
+      motion = pictureMotion.update(frame.pixels(), width, height);
 
       LineFollowerSettings s = pendingSettings.getAndSet(null);
       if (s != null) applySettings(s);
@@ -855,22 +821,19 @@ public class LineFollowerFragment extends CameraFragment {
         tracker.reset();
       }
 
-      Mat mask = detector.detect(frame);
+      byte[] mask = detector.detect(frame.pixels(), width, height);
       lineCoverage = detector.coverage();
-      updateBirdsEye(frame.cols(), frame.rows());
-      activeSettings.roiRows(frame.rows(), roiTop, roiBottom);
+      updateBirdsEye(width, height);
+      activeSettings.roiRows(height, roiTop, roiBottom);
       detector.findCandidates(roiTop, roiBottom, activeSettings.minContourArea, candidates);
-      int pixels = (int) mask.total();
-      if (maskBytes == null || maskBytes.length != pixels) maskBytes = new byte[pixels];
-      mask.get(0, 0, maskBytes);
-      int lookAheadTop = (int) (LOOK_AHEAD_TOP * mask.rows());
-      linePath.set(maskBytes, mask.cols(), mask.rows(), lookAheadTop, roiBottom[0]);
+      int lookAheadTop = (int) (LOOK_AHEAD_TOP * height);
+      linePath.set(mask, width, height, lookAheadTop, roiBottom[0]);
       result = tracker.update(candidates, linePath, birdsEye, now);
       lastResult = result;
 
       if (showMask && now - lastMaskMs >= MASK_UPDATE_INTERVAL_MS) {
         lastMaskMs = now;
-        maskToShow = maskBitmap(mask);
+        maskToShow = maskBitmap(mask, width, height);
       }
     }
     controller.onCameraReady();
@@ -883,31 +846,6 @@ public class LineFollowerFragment extends CameraFragment {
     }
     postOverlay(result);
     updateTiming(now);
-  }
-
-  // Mean grey change per pixel; NaN on the first frame. Holds frameLock.
-  private double pictureMotion(Mat frame) {
-    if (gray == null) {
-      gray = new Mat();
-      thumb = new Mat();
-      lastThumb = new Mat();
-      thumbDiff = new Mat();
-    }
-    Imgproc.cvtColor(frame, gray, Imgproc.COLOR_RGBA2GRAY);
-    Imgproc.resize(
-        gray,
-        thumb,
-        new org.opencv.core.Size(frame.cols() / 4.0, frame.rows() / 4.0),
-        0,
-        0,
-        Imgproc.INTER_AREA);
-    double motion = Double.NaN;
-    if (!lastThumb.empty() && lastThumb.size().equals(thumb.size())) {
-      Core.absdiff(thumb, lastThumb, thumbDiff);
-      motion = Core.mean(thumbDiff).val[0];
-    }
-    thumb.copyTo(lastThumb);
-    return motion;
   }
 
   private void drive(
@@ -985,31 +923,17 @@ public class LineFollowerFragment extends CameraFragment {
     controller.applySettings(s);
   }
 
-  private static Mat rotateUpright(Mat src, int rotation, Mat dst) {
-    switch (rotation) {
-      case 90:
-        Core.rotate(src, dst, Core.ROTATE_90_CLOCKWISE);
-        return dst;
-      case 180:
-        Core.rotate(src, dst, Core.ROTATE_180);
-        return dst;
-      case 270:
-        Core.rotate(src, dst, Core.ROTATE_90_COUNTERCLOCKWISE);
-        return dst;
-      default:
-        return src;
-    }
-  }
-
   // Two bitmaps in turn, so the shown one is not overwritten.
-  private Bitmap maskBitmap(Mat mask) {
+  private Bitmap maskBitmap(byte[] mask, int width, int height) {
     maskIndex = 1 - maskIndex;
     Bitmap bitmap = maskBitmaps[maskIndex];
-    if (bitmap == null || bitmap.getWidth() != mask.cols() || bitmap.getHeight() != mask.rows()) {
-      bitmap = Bitmap.createBitmap(mask.cols(), mask.rows(), Bitmap.Config.ARGB_8888);
+    if (bitmap == null || bitmap.getWidth() != width || bitmap.getHeight() != height) {
+      bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
       maskBitmaps[maskIndex] = bitmap;
     }
-    Utils.matToBitmap(mask, bitmap);
+    if (maskPixels.length != mask.length) maskPixels = new int[mask.length];
+    for (int i = 0; i < mask.length; i++) maskPixels[i] = mask[i] != 0 ? Color.WHITE : Color.BLACK;
+    bitmap.setPixels(maskPixels, 0, width, 0, 0, width, height);
     return bitmap;
   }
 

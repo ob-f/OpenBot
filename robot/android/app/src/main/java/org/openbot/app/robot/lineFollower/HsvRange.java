@@ -1,6 +1,6 @@
 package org.openbot.app.robot.lineFollower;
 
-/** OpenCV HSV range: H 0-179, S and V 0-255; hMin > hMax wraps. */
+/** HSV range: H 0-179, S and V 0-255; hMin > hMax wraps. */
 public final class HsvRange {
   public static final int H_MAX = 179;
   public static final int SV_MAX = 255;
@@ -45,7 +45,7 @@ public final class HsvRange {
         SV_MAX);
   }
 
-  /** RGB (0-255) to OpenCV HSV. */
+  /** RGB (0-255) to HSV in the same units. */
   static int[] toHsv(int r, int g, int b) {
     int max = Math.max(r, Math.max(g, b));
     int min = Math.min(r, Math.min(g, b));
@@ -66,24 +66,6 @@ public final class HsvRange {
 
   public boolean wrapsHue() {
     return hMin > hMax;
-  }
-
-  /** Lower range: hMin..179 when wrapping. */
-  public double[] lowerA() {
-    return new double[] {hMin, sMin, vMin};
-  }
-
-  public double[] upperA() {
-    return new double[] {wrapsHue() ? H_MAX : hMax, sMax, vMax};
-  }
-
-  /** Second range 0..hMax, only when the hue wraps. */
-  public double[] lowerB() {
-    return new double[] {0, sMin, vMin};
-  }
-
-  public double[] upperB() {
-    return new double[] {hMax, sMax, vMax};
   }
 
   public boolean contains(int h, int s, int v) {

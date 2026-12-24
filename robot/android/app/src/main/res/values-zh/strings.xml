@@ -159,7 +159,6 @@
     <string name="tile_autopilot">自动驾驶</string>
     <string name="tile_object_nav">物体追踪</string>
     <string name="tile_line_follower">循线行驶</string>
-    <string name="line_follower_opencv_failed">无法加载 OpenCV</string>
     <string name="line_follower_line_colour">线条颜色</string>
     <string name="line_follower_latency">延迟</string>
     <string name="line_follower_coverage">覆盖率</string>
