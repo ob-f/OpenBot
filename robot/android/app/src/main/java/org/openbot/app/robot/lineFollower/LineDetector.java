@@ -2,12 +2,20 @@ package org.openbot.app.robot.lineFollower;
 
 import java.util.Arrays;
 
-/** Turns an ARGB frame into a line mask (non-zero = line). Not thread safe. */
+/** Finds the line in one band near the bottom of an ARGB picture. Not thread safe. */
 public class LineDetector {
-  /** Blobs wider than this share of the image are not a line. */
-  public static final double MAX_BLOB_WIDTH = 0.6;
-  /** Minimum share of its bounding box a blob must fill. */
-  public static final double MIN_FILL = 0.15;
+  /** The band, as shares of the picture height. */
+  public static final double BAND_TOP = 0.7;
+
+  public static final double BAND_BOTTOM = 0.9;
+  /** Smaller blobs (share of the band) are specks. */
+  public static final double MIN_LINE_SHARE = 0.01;
+  /** Bigger blobs (share of the band) are shadow or floor. */
+  public static final double MAX_LINE_SHARE = 0.5;
+  /** The path on the screen ends here, as a share of the picture height. */
+  public static final double PATH_TOP = 0.1;
+  // The path is traced in a smaller picture, about this many cells wide.
+  private static final int PATH_COLUMNS = 120;
 
   private static final byte LINE = (byte) 255;
   private static final int HSV_SHIFT = 12;
@@ -16,34 +24,36 @@ public class LineDetector {
   private static final int[] SATURATION_DIVISOR = divisors(255.0);
   private static final int[] HUE_DIVISOR = divisors(HUES / 6.0);
 
-  // Pixel states while blob outlines are traced.
-  private static final byte NEW = 1;
-  private static final byte OUTLINE = 2;
-  private static final byte OUTLINE_RIGHT = -2;
-  // The 8 neighbours, counter-clockwise from the right.
-  private static final int[] STEP_X = {1, 1, 0, -1, -1, -1, 0, 1};
-  private static final int[] STEP_Y = {0, -1, -1, -1, 0, 1, 1, 1};
-
   private final boolean[] hueOk = new boolean[256];
   private final boolean[] saturationOk = new boolean[256];
   private final boolean[] valueOk = new boolean[256];
 
+  // Size of the band; buffers are reused every frame.
   private int width;
   private int height;
-  // Buffers are reused every frame.
   private byte[] mask = new byte[0];
   private byte[] scratch = new byte[0];
   private int[] redBlue = new int[0];
   private int[] green = new int[0];
   private byte[] edgeRow = new byte[0];
-  // One ROI with an empty 1 pixel border.
-  private byte[] band = new byte[0];
-  private int stride;
-  private final int[] step = new int[8];
-  private final Outline outline = new Outline();
+  // Where the line was last seen, -1 to 1.
+  private double lastPosition;
+  // Columns of the blob found last.
+  private int blobLeft;
+  private int blobRight;
+  private final PathTracer tracer = new PathTracer();
+  private boolean[] cells = new boolean[0];
 
   public LineDetector() {
     setRange(ColorPreset.BLACK.getRange());
+  }
+
+  public static int bandTop(int imageHeight) {
+    return (int) Math.round(BAND_TOP * imageHeight);
+  }
+
+  public static int bandBottom(int imageHeight) {
+    return (int) Math.round(BAND_BOTTOM * imageHeight);
   }
 
   public void setRange(HsvRange range) {
@@ -57,25 +67,25 @@ public class LineDetector {
     }
   }
 
-  /** Internal mask, width * height bytes; valid until the next call. */
-  public byte[] detect(int[] argb, int width, int height) {
-    // The blur needs at least 3 pixels each way.
-    if (width < 3 || height < 3) {
-      resize(0, 0);
-      return mask;
-    }
-    resize(width, height);
-    blurRows(argb);
-    blurColumnsAndThreshold();
-    // Open removes specks, close fills small holes.
-    morph(mask, scratch, true);
-    morph(scratch, mask, false);
-    morph(mask, scratch, false);
-    morph(scratch, mask, true);
-    return mask;
+  /** Forgets the last position, so the line closest to the centre is picked. */
+  public void reset() {
+    lastPosition = 0;
   }
 
-  /** Share of mask pixels marked as line, 0-1. */
+  /** Line position from -1 (left edge) to 1 (right edge); NaN when there is no line. */
+  public double findLine(int[] argb, int imageWidth, int imageHeight) {
+    int top = bandTop(imageHeight);
+    int rows = bandBottom(imageHeight) - top;
+    // The blur needs at least 3 pixels each way.
+    if (imageWidth < 3 || rows < 3) return Double.NaN;
+    resize(imageWidth, rows);
+    markLine(argb, top);
+    double position = nearestBlob(lastPosition);
+    if (!Double.isNaN(position)) lastPosition = position;
+    return position;
+  }
+
+  /** Share of the band in the line colour, 0-1; call after findLine. */
   public double coverage() {
     if (mask.length == 0) return 0;
     int lit = 0;
@@ -83,16 +93,121 @@ public class LineDetector {
     return lit / (double) mask.length;
   }
 
-  /** Finds line blobs per ROI, skipping small, wide or hollow ones. */
-  public void findCandidates(int[] roiTop, int[] roiBottom, double minArea, LineCandidates out) {
-    out.clear(width, height);
-    for (int roi = 0; roi < LineCandidates.ROI_COUNT; roi++) {
-      int top = Math.max(0, roiTop[roi]);
-      int bottom = Math.min(height, roiBottom[roi]);
-      if (bottom - top < 2) continue;
-      copyBand(top, bottom);
-      findBlobs(roi, top, bottom - top, minArea, out);
+  /**
+   * Points (x, y) along the line from the steering point up; call after findLine. For the screen
+   * only, not for driving.
+   */
+  public float[] findPath(int[] argb, int imageWidth, int imageHeight, double position) {
+    if (Double.isNaN(position)) return new float[0];
+    float dotX = (float) ((position + 1) / 2 * (width - 1));
+    float dotY = bandTop(imageHeight) + (height - 1) / 2f;
+    int size = Math.max(1, imageWidth / PATH_COLUMNS);
+    int top = (int) (PATH_TOP * imageHeight);
+    int columns = imageWidth / size;
+    int rows = (bandBottom(imageHeight) - top) / size;
+    markCells(argb, top, size, columns, rows);
+    // Cell centres to picture pixels.
+    double shift = (size - 1) / 2.0;
+    double[] dot = {(dotX - shift) / size, (dotY - top - shift) / size};
+    int start = lowestCell(columns, rows, (bandTop(imageHeight) - top) / size, size, dot[0]);
+    if (start < 0) return new float[] {dotX, dotY};
+    double[] traced = tracer.trace(cells, columns, rows, start % columns, start / columns, dot);
+    float[] path = new float[traced.length];
+    for (int i = 0; i < path.length; i += 2) {
+      path[i] = (float) (traced[i] * size + shift);
+      path[i + 1] = (float) (traced[i + 1] * size + shift + top);
     }
+    return path;
+  }
+
+  // Each cell is the average colour of size x size pixels.
+  private void markCells(int[] argb, int top, int size, int columns, int rows) {
+    if (cells.length != columns * rows) cells = new boolean[columns * rows];
+    int area = size * size;
+    for (int row = 0; row < rows; row++) {
+      for (int column = 0; column < columns; column++) {
+        int r = 0;
+        int g = 0;
+        int b = 0;
+        int corner = (top + row * size) * width + column * size;
+        for (int y = 0; y < size; y++) {
+          for (int i = corner + y * width; i < corner + y * width + size; i++) {
+            r += (argb[i] >> 16) & 0xFF;
+            g += (argb[i] >> 8) & 0xFF;
+            b += argb[i] & 0xFF;
+          }
+        }
+        cells[row * columns + column] = isLine(r / area, g / area, b / area);
+      }
+    }
+  }
+
+  // Middle of the lowest piece of the found line in the band; -1 without one.
+  private int lowestCell(int columns, int rows, int bandRow, int size, double near) {
+    int left = blobLeft / size;
+    int right = Math.min(columns - 1, blobRight / size);
+    for (int row = rows - 1; row >= bandRow; row--) {
+      int best = -1;
+      int start = -1;
+      for (int x = left; x <= right + 1; x++) {
+        if (x <= right && cells[row * columns + x]) {
+          if (start < 0) start = x;
+        } else if (start >= 0) {
+          int middle = (start + x - 1) / 2;
+          boolean wide = x - start >= PathTracer.MIN_WIDTH;
+          if (wide && (best < 0 || Math.abs(middle - near) < Math.abs(best - near))) best = middle;
+          start = -1;
+        }
+      }
+      if (best >= 0) return row * columns + best;
+    }
+    return -1;
+  }
+
+  // Fills the mask for the band that starts at this picture row.
+  private void markLine(int[] argb, int top) {
+    blurRows(argb, top * width);
+    blurColumnsAndThreshold();
+    // Open removes specks, close fills small holes.
+    morph(mask, scratch, true);
+    morph(scratch, mask, false);
+    morph(mask, scratch, false);
+    morph(scratch, mask, true);
+  }
+
+  // Blobs are runs of columns with line pixels; takes the one closest to near.
+  private double nearestBlob(double near) {
+    double best = Double.NaN;
+    long pixels = 0;
+    long sumX = 0;
+    int start = 0;
+    for (int x = 0; x <= width; x++) {
+      int count = x < width ? linePixels(x) : 0;
+      if (count > 0) {
+        if (pixels == 0) start = x;
+        pixels += count;
+        sumX += (long) count * x;
+        continue;
+      }
+      double share = pixels / (double) mask.length;
+      if (share >= MIN_LINE_SHARE && share <= MAX_LINE_SHARE) {
+        double position = 2.0 * sumX / pixels / (width - 1) - 1;
+        if (Double.isNaN(best) || Math.abs(position - near) < Math.abs(best - near)) {
+          best = position;
+          blobLeft = start;
+          blobRight = x - 1;
+        }
+      }
+      pixels = 0;
+      sumX = 0;
+    }
+    return best;
+  }
+
+  private int linePixels(int x) {
+    int count = 0;
+    for (int i = x; i < mask.length; i += width) if (mask[i] != 0) count++;
+    return count;
   }
 
   private void resize(int width, int height) {
@@ -108,15 +223,16 @@ public class LineDetector {
   }
 
   // 5x5 Gaussian, [1 4 6 4 1] each way; red and blue share one int.
-  private void blurRows(int[] argb) {
+  private void blurRows(int[] argb, int offset) {
     for (int y = 0; y < height; y++) {
       int row = y * width;
+      int from = offset + row;
       for (int x = 0; x < width; x++) {
-        int a = argb[row + mirror(x - 2, width)];
-        int b = argb[row + mirror(x - 1, width)];
-        int c = argb[row + x];
-        int d = argb[row + mirror(x + 1, width)];
-        int e = argb[row + mirror(x + 2, width)];
+        int a = argb[from + mirror(x - 2, width)];
+        int b = argb[from + mirror(x - 1, width)];
+        int c = argb[from + x];
+        int d = argb[from + mirror(x + 1, width)];
+        int e = argb[from + mirror(x + 2, width)];
         redBlue[row + x] =
             (a & 0xFF00FF)
                 + (e & 0xFF00FF)
@@ -191,46 +307,6 @@ public class LineDetector {
     }
   }
 
-  private void copyBand(int top, int bottom) {
-    stride = width + 2;
-    int size = stride * (bottom - top + 2);
-    if (band.length < size) band = new byte[size];
-    Arrays.fill(band, 0, size, (byte) 0);
-    for (int y = top; y < bottom; y++) {
-      int from = y * width;
-      int to = (y - top + 1) * stride + 1;
-      for (int x = 0; x < width; x++) if (mask[from + x] != 0) band[to + x] = NEW;
-    }
-    for (int i = 0; i < 8; i++) step[i] = STEP_Y[i] * stride + STEP_X[i];
-  }
-
-  // Outer outlines only (Suzuki border following); blobs inside a hole are skipped.
-  private void findBlobs(int roi, int top, int rows, double minArea, LineCandidates out) {
-    double maxWidth = MAX_BLOB_WIDTH * width;
-    for (int y = 0; y < rows; y++) {
-      int row = (y + 1) * stride + 1;
-      boolean inside = false;
-      for (int x = 0; x < width; x++) {
-        int p = row + x;
-        if (band[p] == NEW && band[p - 1] == 0 && !inside) {
-          outline.trace(p, x, y);
-          if (outline.isLine(minArea, maxWidth)) {
-            out.add(
-                roi,
-                outline.centreX(),
-                outline.centreY() + top,
-                (float) outline.area(),
-                outline.width(),
-                x,
-                y + top);
-          }
-        }
-        if (band[p] == OUTLINE) inside = true;
-        else if (band[p] == OUTLINE_RIGHT) inside = false;
-      }
-    }
-  }
-
   private static int mirror(int i, int size) {
     if (i < 0) return -i;
     return i < size ? i : 2 * size - 2 - i;
@@ -240,88 +316,5 @@ public class LineDetector {
     int[] table = new int[256];
     for (int i = 1; i < 256; i++) table[i] = (int) Math.round(scale * (1 << HSV_SHIFT) / i);
     return table;
-  }
-
-  /** Area, centre and box of one blob, from the polygon through its outer pixels. */
-  private final class Outline {
-    private int minX;
-    private int maxX;
-    private int minY;
-    private int maxY;
-    // Twice the area and six times the first moments.
-    private long area2;
-    private long momentX6;
-    private long momentY6;
-
-    // start is the first pixel of the blob in reading order.
-    void trace(int start, int x, int y) {
-      minX = maxX = x;
-      minY = maxY = y;
-      area2 = momentX6 = momentY6 = 0;
-      int s = 4;
-      int first;
-      do {
-        s = (s - 1) & 7;
-        first = start + step[s];
-      } while (band[first] == 0 && s != 4);
-      if (s == 4) {
-        band[start] = OUTLINE_RIGHT;
-        return;
-      }
-      int current = start;
-      while (true) {
-        int from = s;
-        int next;
-        do {
-          s++;
-          next = current + step[s & 7];
-        } while (band[next] == 0);
-        s &= 7;
-        // The search passed the empty pixel on the right: a right edge.
-        if (s != 0 && s - 1 < from) band[current] = OUTLINE_RIGHT;
-        else if (band[current] == NEW) band[current] = OUTLINE;
-        int nextX = x + STEP_X[s];
-        int nextY = y + STEP_Y[s];
-        addEdge(x, y, nextX, nextY);
-        x = nextX;
-        y = nextY;
-        if (next == start && current == first) return;
-        current = next;
-        s = (s + 4) & 7;
-      }
-    }
-
-    private void addEdge(int x0, int y0, int x1, int y1) {
-      long cross = (long) x0 * y1 - (long) x1 * y0;
-      area2 += cross;
-      momentX6 += cross * (x0 + x1);
-      momentY6 += cross * (y0 + y1);
-      minX = Math.min(minX, x1);
-      maxX = Math.max(maxX, x1);
-      minY = Math.min(minY, y1);
-      maxY = Math.max(maxY, y1);
-    }
-
-    boolean isLine(double minArea, double maxWidth) {
-      boolean solid = area() >= MIN_FILL * width() * (maxY - minY + 1);
-      return area() >= minArea && width() <= maxWidth && solid;
-    }
-
-    double area() {
-      return Math.abs(area2) / 2.0;
-    }
-
-    int width() {
-      return maxX - minX + 1;
-    }
-
-    // One pixel thin blobs have no area; use the box centre.
-    float centreX() {
-      return (float) (area2 != 0 ? momentX6 / (3.0 * area2) : minX + width() / 2.0);
-    }
-
-    float centreY() {
-      return (float) (area2 != 0 ? momentY6 / (3.0 * area2) : minY + (maxY - minY + 1) / 2.0);
-    }
   }
 }

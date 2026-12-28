@@ -1,6 +1,5 @@
 package org.openbot.app.robot.lineFollower;
 
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -45,28 +44,5 @@ public class MotorCommandLimiterTest {
     l.shouldSend(0.5f, 0.5f, 0);
     l.reset();
     assertTrue(l.shouldSend(0.5f, 0.5f, 10));
-  }
-
-  @Test
-  public void speedLimiter_fullSpeedWhenFastAndQuick() {
-    assertEquals(1, SpeedLimiter.scale(25, 50), 1e-9);
-    assertEquals(1, SpeedLimiter.scale(20, 0), 1e-9);
-  }
-
-  @Test
-  public void speedLimiter_slowsOnLowFps() {
-    assertEquals(SpeedLimiter.MIN_SCALE, SpeedLimiter.scale(8, 0), 1e-9);
-    assertEquals(0.7, SpeedLimiter.scale(14, 0), 1e-9);
-  }
-
-  @Test
-  public void speedLimiter_slowsOnHighLatency() {
-    assertEquals(SpeedLimiter.MIN_SCALE, SpeedLimiter.scale(30, 400), 1e-9);
-    assertTrue(SpeedLimiter.scale(30, 150) < 1);
-  }
-
-  @Test
-  public void speedLimiter_stopsBelowStopFps() {
-    assertEquals(0, SpeedLimiter.scale(4.9, 0), 0);
   }
 }

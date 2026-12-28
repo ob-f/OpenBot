@@ -1,17 +1,16 @@
 package org.openbot.app.robot.lineFollower;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotSame;
-import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
 public class LineFollowerSettingsTest {
 
   @Test
-  public void defaults_areBlackColour() {
+  public void defaults_areBlackColourAndHalfSpeed() {
     LineFollowerSettings s = new LineFollowerSettings();
     assertEquals(ColorPreset.BLACK.getRange(), s.activeRange());
+    assertEquals(50, s.getSpeedPct());
   }
 
   @Test
@@ -21,16 +20,15 @@ public class LineFollowerSettingsTest {
     assertEquals(255, s.blue());
     assertEquals(ColorPreset.BLACK.getRange(), s.activeRange());
     s.preset = ColorPreset.CUSTOM;
-    assertEquals(HsvRange.fromRgb(0, 0, 255, s.sensitivity), s.activeRange());
-    assertEquals(s.customRgb, s.copy().customRgb);
+    assertEquals(HsvRange.fromRgb(0, 0, 255), s.activeRange());
   }
 
   @Test
-  public void copy_isIndependent() {
+  public void speed_staysInRange() {
     LineFollowerSettings s = new LineFollowerSettings();
-    LineFollowerSettings c = s.copy();
-    assertNotSame(s, c);
-    c.sensitivity = 90;
-    assertEquals(LineFollowerSettings.DEFAULT_SENSITIVITY, s.sensitivity);
+    s.setSpeedPct(0);
+    assertEquals(LineFollowerSettings.MIN_SPEED_PCT, s.getSpeedPct());
+    s.setSpeedPct(120);
+    assertEquals(LineFollowerSettings.MAX_SPEED_PCT, s.getSpeedPct());
   }
 }

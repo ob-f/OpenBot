@@ -10,32 +10,29 @@ import android.util.AttributeSet;
 import android.view.View;
 import androidx.annotation.Nullable;
 
-/** Draws ROIs, image centre, the followed line (start to end), corner and status. */
+/** Draws the band, the picture centre, the line found (start to end) and the status. */
 public class LineOverlayView extends View {
-  private final Paint roiPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+  private final Paint bandPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final Paint centrePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final Paint pointPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final Paint pathPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+  private final Path line = new Path();
   private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final Paint chipPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-  private final Paint endPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-  private final Paint cornerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-  private final Path path = new Path();
 
-  private LineTrackingResult result;
+  private float[] path = new float[0];
   private PreviewMapper mapper;
-  private int[] roiTop;
-  private int[] roiBottom;
   private int imageWidth;
+  private int imageHeight;
   private String status = "";
   private int statusColor = Color.GRAY;
 
   public LineOverlayView(Context context, @Nullable AttributeSet attrs) {
     super(context, attrs);
     float density = getResources().getDisplayMetrics().density;
-    roiPaint.setStyle(Paint.Style.STROKE);
-    roiPaint.setStrokeWidth(1.5f * density);
-    roiPaint.setColor(Color.argb(200, 255, 255, 255));
+    bandPaint.setStyle(Paint.Style.STROKE);
+    bandPaint.setStrokeWidth(1.5f * density);
+    bandPaint.setColor(Color.argb(200, 255, 255, 255));
     centrePaint.setStyle(Paint.Style.STROKE);
     centrePaint.setStrokeWidth(1.5f * density);
     centrePaint.setColor(Color.YELLOW);
@@ -47,26 +44,20 @@ public class LineOverlayView extends View {
     textPaint.setColor(Color.WHITE);
     textPaint.setTextSize(14 * density);
     chipPaint.setStyle(Paint.Style.FILL);
-    endPaint.setStyle(Paint.Style.STROKE);
-    endPaint.setStrokeWidth(3 * density);
-    endPaint.setColor(Color.GREEN);
-    cornerPaint.setColor(Color.rgb(255, 140, 0));
   }
 
-  /** Call on the UI thread. */
+  /** Call on the UI thread; path holds x, y in image pixels, empty without a line. */
   public void update(
-      LineTrackingResult result,
+      float[] path,
       PreviewMapper mapper,
       int imageWidth,
-      int[] roiTop,
-      int[] roiBottom,
+      int imageHeight,
       String status,
       int statusColor) {
-    this.result = result;
+    this.path = path;
     this.mapper = mapper;
     this.imageWidth = imageWidth;
-    this.roiTop = roiTop;
-    this.roiBottom = roiBottom;
+    this.imageHeight = imageHeight;
     this.status = status;
     this.statusColor = statusColor;
     invalidate();
@@ -75,46 +66,40 @@ public class LineOverlayView extends View {
   @Override
   protected void onDraw(Canvas canvas) {
     super.onDraw(canvas);
-    if (mapper != null && roiTop != null) {
-      for (int i = 0; i < roiTop.length; i++) {
-        float[] a = mapper.imageToView(0, roiTop[i]);
-        float[] b = mapper.imageToView(imageWidth - 1, roiBottom[i]);
-        canvas.drawRect(Math.min(a[0], b[0]), a[1], Math.max(a[0], b[0]), b[1], roiPaint);
-      }
-      float[] top = mapper.imageToView((imageWidth - 1) / 2f, roiTop[roiTop.length - 1]);
-      float[] bottom = mapper.imageToView((imageWidth - 1) / 2f, roiBottom[0]);
-      canvas.drawLine(top[0], top[1], bottom[0], bottom[1], centrePaint);
-      drawLine(canvas);
+    if (mapper != null) {
+      drawBand(canvas);
+      drawPath(canvas);
     }
     drawStatus(canvas);
   }
 
-  private void drawLine(Canvas canvas) {
-    if (result == null || !result.detected) return;
+  private void drawBand(Canvas canvas) {
+    int top = LineDetector.bandTop(imageHeight);
+    int bottom = LineDetector.bandBottom(imageHeight);
+    float centre = (imageWidth - 1) / 2f;
+    float[] a = mapper.imageToView(0, top);
+    float[] b = mapper.imageToView(imageWidth - 1, bottom);
+    canvas.drawRect(Math.min(a[0], b[0]), a[1], Math.max(a[0], b[0]), b[1], bandPaint);
+    float[] c = mapper.imageToView(centre, top);
+    canvas.drawLine(c[0], a[1], c[0], b[1], centrePaint);
+  }
+
+  // The robot steers by the big dot; small dots are the path, a ring marks its end.
+  private void drawPath(Canvas canvas) {
+    if (path.length == 0) return;
     float radius = 6 * getResources().getDisplayMetrics().density;
-    path.reset();
-    boolean started = false;
-    for (int i = 0; i < result.centroidX.length; i++) {
-      if (!result.roiFound[i]) continue;
-      float[] p = mapper.imageToView(result.centroidX[i], result.centroidY[i]);
-      canvas.drawCircle(p[0], p[1], radius, pointPaint);
-      if (started) path.lineTo(p[0], p[1]);
-      else path.moveTo(p[0], p[1]);
-      started = true;
+    float[] start = mapper.imageToView(path[0], path[1]);
+    float[] end = start;
+    line.reset();
+    line.moveTo(start[0], start[1]);
+    for (int i = 2; i < path.length; i += 2) {
+      end = mapper.imageToView(path[i], path[i + 1]);
+      line.lineTo(end[0], end[1]);
+      canvas.drawCircle(end[0], end[1], radius / 2, pointPaint);
     }
-    // The line goes on to its end point (ring); a corner shows as an orange dot.
-    if (started && !Float.isNaN(result.endX)) {
-      float[] corner = null;
-      if (result.hasCorner()) {
-        corner = mapper.imageToView(result.cornerX, result.cornerY);
-        path.lineTo(corner[0], corner[1]);
-      }
-      float[] end = mapper.imageToView(result.endX, result.endY);
-      path.lineTo(end[0], end[1]);
-      canvas.drawCircle(end[0], end[1], radius, endPaint);
-      if (corner != null) canvas.drawCircle(corner[0], corner[1], radius * 1.3f, cornerPaint);
-    }
-    canvas.drawPath(path, pathPaint);
+    canvas.drawPath(line, pathPaint);
+    canvas.drawCircle(start[0], start[1], radius, pointPaint);
+    if (end != start) canvas.drawCircle(end[0], end[1], radius, pathPaint);
   }
 
   private void drawStatus(Canvas canvas) {

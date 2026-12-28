@@ -5,19 +5,12 @@ public enum LineFollowerState {
   IDLE,
   READY,
   TRACKING,
-  LINE_LOST,
-  PIVOTING,
-  CORNER_TURN,
-  RECOVERING,
+  SEARCHING,
   STOPPED,
   ERROR;
 
   public boolean isRunning() {
-    return this == TRACKING
-        || this == LINE_LOST
-        || this == PIVOTING
-        || this == CORNER_TURN
-        || this == RECOVERING;
+    return this == TRACKING || this == SEARCHING;
   }
 
   /** Why the robot stopped. */

@@ -24,24 +24,22 @@ public final class HsvRange {
   /** Below this saturation (0-255) the hue does not matter. */
   public static final int GREY_SATURATION = 60;
 
-  /** Range around an RGB colour; sensitivity 0-100 widens it. */
-  public static HsvRange fromRgb(int r, int g, int b, int sensitivity) {
+  /** Range around an RGB colour. */
+  public static HsvRange fromRgb(int r, int g, int b) {
     int[] hsv = toHsv(r, g, b);
-    double t = Math.max(0, Math.min(100, sensitivity)) / 100.0;
     int h = hsv[0];
     int sat = hsv[1];
     int v = hsv[2];
     if (sat < GREY_SATURATION) {
-      if (v < 128) return new HsvRange(0, H_MAX, 0, SV_MAX, 0, round(v + 40 + 60 * t));
-      return new HsvRange(0, H_MAX, 0, round(sat + 30 + 40 * t), round(v - 40 - 60 * t), SV_MAX);
+      if (v < 128) return new HsvRange(0, H_MAX, 0, SV_MAX, 0, v + 70);
+      return new HsvRange(0, H_MAX, 0, sat + 50, v - 70, SV_MAX);
     }
-    int half = round(8 + 12 * t);
     return new HsvRange(
-        Math.floorMod(h - half, H_MAX + 1),
-        Math.floorMod(h + half, H_MAX + 1),
-        Math.max(40, round(sat - 60 - 60 * t)),
+        Math.floorMod(h - 14, H_MAX + 1),
+        Math.floorMod(h + 14, H_MAX + 1),
+        Math.max(40, sat - 90),
         SV_MAX,
-        Math.max(40, round(v - 80 - 60 * t)),
+        Math.max(40, v - 110),
         SV_MAX);
   }
 

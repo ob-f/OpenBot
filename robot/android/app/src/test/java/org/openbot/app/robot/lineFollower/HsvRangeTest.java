@@ -60,24 +60,18 @@ public class HsvRangeTest {
 
   @Test
   public void fromRgb_blackAndWhite_matchThePresets() {
-    assertEquals(ColorPreset.BLACK.getRange(), HsvRange.fromRgb(0, 0, 0, 50));
-    HsvRange white = HsvRange.fromRgb(255, 255, 255, 50);
+    assertEquals(ColorPreset.BLACK.getRange(), HsvRange.fromRgb(0, 0, 0));
+    HsvRange white = HsvRange.fromRgb(255, 255, 255);
     assertTrue(white.contains(100, 20, 230));
     assertFalse(white.contains(100, 20, 120));
   }
 
   @Test
   public void fromRgb_colour_keepsItsHue() {
-    HsvRange blue = HsvRange.fromRgb(0, 0, 255, 50);
+    HsvRange blue = HsvRange.fromRgb(0, 0, 255);
     assertTrue(blue.contains(120, 200, 200));
     assertFalse(blue.contains(60, 200, 200));
     // Red sits at hue 0, so its range wraps.
-    assertTrue(HsvRange.fromRgb(255, 0, 0, 50).wrapsHue());
-  }
-
-  @Test
-  public void fromRgb_higherSensitivity_acceptsMore() {
-    assertTrue(HsvRange.fromRgb(0, 0, 255, 100).contains(137, 200, 200));
-    assertFalse(HsvRange.fromRgb(0, 0, 255, 0).contains(137, 200, 200));
+    assertTrue(HsvRange.fromRgb(255, 0, 0).wrapsHue());
   }
 }
