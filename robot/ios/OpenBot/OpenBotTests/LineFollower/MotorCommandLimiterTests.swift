@@ -36,23 +36,4 @@ final class MotorCommandLimiterTests: XCTestCase {
         l.reset()
         XCTAssertTrue(l.shouldSend(left: 0.5, right: 0.5, nowMs: 10))
     }
-
-    func testSpeedLimiterFullSpeedWhenFastAndQuick() {
-        XCTAssertEqual(SpeedLimiter.scale(fps: 25, latencyMs: 50), 1, accuracy: 1e-9)
-        XCTAssertEqual(SpeedLimiter.scale(fps: 20, latencyMs: 0), 1, accuracy: 1e-9)
-    }
-
-    func testSpeedLimiterSlowsOnLowFps() {
-        XCTAssertEqual(SpeedLimiter.scale(fps: 8, latencyMs: 0), SpeedLimiter.minScale, accuracy: 1e-9)
-        XCTAssertEqual(SpeedLimiter.scale(fps: 14, latencyMs: 0), 0.7, accuracy: 1e-9)
-    }
-
-    func testSpeedLimiterSlowsOnHighLatency() {
-        XCTAssertEqual(SpeedLimiter.scale(fps: 30, latencyMs: 400), SpeedLimiter.minScale, accuracy: 1e-9)
-        XCTAssertTrue(SpeedLimiter.scale(fps: 30, latencyMs: 150) < 1)
-    }
-
-    func testSpeedLimiterStopsBelowStopFps() {
-        XCTAssertEqual(SpeedLimiter.scale(fps: 4.9, latencyMs: 0), 0, accuracy: 0)
-    }
 }

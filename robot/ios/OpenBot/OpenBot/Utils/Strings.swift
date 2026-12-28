@@ -65,6 +65,7 @@ struct Strings {
     static var dynamicSpeed: String { L10n.string("dynamicSpeed") }
 
     // Line Follower
+    static var lineFollowerRobotSpeed: String { L10n.string("lineFollowerRobotSpeed") }
     static var lineFollowerLineColour: String { L10n.string("lineFollowerLineColour") }
     static var lineFollowerLatency: String { L10n.string("lineFollowerLatency") }
     static var lineFollowerCoverage: String { L10n.string("lineFollowerCoverage") }
@@ -73,22 +74,12 @@ struct Strings {
     static var lineFollowerRed: String { L10n.string("lineFollowerRed") }
     static var lineFollowerGreen: String { L10n.string("lineFollowerGreen") }
     static var lineFollowerBlue: String { L10n.string("lineFollowerBlue") }
-    static var lineFollowerShowMask: String { L10n.string("lineFollowerShowMask") }
-    static var lineFollowerSensitivity: String { L10n.string("lineFollowerSensitivity") }
-    static var lineFollowerSteering: String { L10n.string("lineFollowerSteering") }
-    static var lineFollowerResetDefaults: String { L10n.string("lineFollowerResetDefaults") }
-    static var lineFollowerDamping: String { L10n.string("lineFollowerDamping") }
-    static var lineFollowerMaxCorrection: String { L10n.string("lineFollowerMaxCorrection") }
-    static var lineFollowerMinSpeed: String { L10n.string("lineFollowerMinSpeed") }
     static var lineFollowerConnectFirst: String { L10n.string("lineFollowerConnectFirst") }
     static var lineFollowerCameraNotReady: String { L10n.string("lineFollowerCameraNotReady") }
     static var lineFollowerStateIdle: String { L10n.string("lineFollowerStateIdle") }
     static var lineFollowerStateReady: String { L10n.string("lineFollowerStateReady") }
     static var lineFollowerStateTracking: String { L10n.string("lineFollowerStateTracking") }
-    static var lineFollowerStateLineLost: String { L10n.string("lineFollowerStateLineLost") }
-    static var lineFollowerStatePivoting: String { L10n.string("lineFollowerStatePivoting") }
-    static var lineFollowerStateCorner: String { L10n.string("lineFollowerStateCorner") }
-    static var lineFollowerStateRecovering: String { L10n.string("lineFollowerStateRecovering") }
+    static var lineFollowerStateSearching: String { L10n.string("lineFollowerStateSearching") }
     static var lineFollowerStateStopped: String { L10n.string("lineFollowerStateStopped") }
     static var lineFollowerStateError: String { L10n.string("lineFollowerStateError") }
     static var lineFollowerReasonUser: String { L10n.string("lineFollowerReasonUser") }

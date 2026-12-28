@@ -215,6 +215,7 @@
 
 /* Line Follower */
 "LineFollower" = "循线行驶";
+"lineFollowerRobotSpeed" = "机器人速度";
 "lineFollowerLineColour" = "线条颜色";
 "lineFollowerLatency" = "延迟";
 "lineFollowerCoverage" = "覆盖率";
@@ -223,22 +224,12 @@
 "lineFollowerRed" = "红";
 "lineFollowerGreen" = "绿";
 "lineFollowerBlue" = "蓝";
-"lineFollowerShowMask" = "显示掩码";
-"lineFollowerSensitivity" = "灵敏度";
-"lineFollowerSteering" = "转向";
-"lineFollowerResetDefaults" = "恢复默认值";
-"lineFollowerDamping" = "稳定性";
-"lineFollowerMaxCorrection" = "转弯";
-"lineFollowerMinSpeed" = "反转";
 "lineFollowerConnectFirst" = "请先连接机器人（蓝牙）";
 "lineFollowerCameraNotReady" = "请等待相机画面";
 "lineFollowerStateIdle" = "等待相机";
 "lineFollowerStateReady" = "就绪";
 "lineFollowerStateTracking" = "正在循线";
-"lineFollowerStateLineLost" = "线条丢失";
-"lineFollowerStatePivoting" = "正在原地转向寻找线条";
-"lineFollowerStateCorner" = "正在转角处转向";
-"lineFollowerStateRecovering" = "重新找到线条";
+"lineFollowerStateSearching" = "正在原地转向寻找线条";
 "lineFollowerStateStopped" = "已停止";
 "lineFollowerStateError" = "错误";
 "lineFollowerReasonUser" = "用户已停止";

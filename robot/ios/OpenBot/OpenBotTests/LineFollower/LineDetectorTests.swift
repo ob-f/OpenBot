@@ -2,137 +2,202 @@ import XCTest
 @testable import OpenBot
 
 final class LineDetectorTests: XCTestCase {
-    private let width = 64
-    private let height = 48
-    private let roiTop = [30, 15, 0]
-    private let roiBottom = [48, 30, 15]
-    private let grey: (UInt8, UInt8, UInt8) = (128, 128, 128)
-    private let red: (UInt8, UInt8, UInt8) = (220, 30, 30)
+    private static let width = 101
+    private static let height = 100
+    private static let grey = 0x808080
+    private static let red = 0xDC1E1E
 
-    private func frame(background: (UInt8, UInt8, UInt8), order: LineDetector.PixelOrder = .bgra,
-                       rects: [(x: Int, y: Int, w: Int, h: Int, color: (UInt8, UInt8, UInt8))] = []) -> [UInt8] {
-        var data = [UInt8](repeating: 255, count: width * height * 4)
-        func set(_ x: Int, _ y: Int, _ c: (UInt8, UInt8, UInt8)) {
-            let i = (y * width + x) * 4
-            data[i] = order == .bgra ? c.2 : c.0
-            data[i + 1] = c.1
-            data[i + 2] = order == .bgra ? c.0 : c.2
-        }
-        for y in 0..<height { for x in 0..<width { set(x, y, background) } }
-        for r in rects {
-            for y in r.y..<(r.y + r.h) { for x in r.x..<(r.x + r.w) { set(x, y, r.color) } }
-        }
-        return data
+    private let width = LineDetectorTests.width
+    private let height = LineDetectorTests.height
+    private let grey = LineDetectorTests.grey
+    private let red = LineDetectorTests.red
+    private let detector = LineDetector()
+    // 0xRRGGBB per pixel.
+    private var picture = [Int](repeating: LineDetectorTests.grey, count: LineDetectorTests.width * LineDetectorTests.height)
+
+    override func setUp() {
+        detector.setRange(ColorPreset.red.range!)
     }
 
-    private func detect(_ data: [UInt8], preset: ColorPreset, order: LineDetector.PixelOrder = .bgra,
-                        minArea: Double = 20, rois: (top: [Int], bottom: [Int])? = nil) -> (LineDetector, LineCandidates) {
-        let detector = LineDetector()
-        detector.setRange(preset.range!)
-        data.withUnsafeBufferPointer {
-            detector.detect($0.baseAddress!, width: width, height: height, bytesPerRow: width * 4, order: order)
-        }
-        let out = LineCandidates()
-        detector.findCandidates(roiTop: rois?.top ?? roiTop, roiBottom: rois?.bottom ?? roiBottom, minArea: minArea, out: out)
-        return (detector, out)
+    private func rect(_ x: Int, _ y: Int, _ w: Int, _ h: Int, _ colour: Int) {
+        for row in y..<(y + h) { for column in x..<(x + w) { picture[row * width + column] = colour } }
     }
 
-    func testRedBarIsFoundWithCentroidWidthAndArea() {
-        let data = frame(background: grey, rects: [(28, 0, 8, 48, red)])
-        let (detector, out) = detect(data, preset: .red)
-        XCTAssertEqual(detector.width, width)
-        XCTAssertEqual(detector.height, height)
-        XCTAssertEqual(out.imageWidth, width)
-        for roi in 0..<LineCandidates.roiCount {
-            XCTAssertEqual(out.count[roi], 1)
-            XCTAssertEqual(out.x[roi][0], 31.5, accuracy: 0.5)
-            XCTAssertEqual(out.width[roi][0], 8, accuracy: 2)
-        }
-        XCTAssertEqual(out.y[0][0], 38.5, accuracy: 0.5)
-        XCTAssertEqual(out.area[0][0], 8 * 18, accuracy: 8 * 18 * 0.25)
+    private func clear() {
+        rect(0, 0, width, height, grey)
     }
 
-    func testSeedLiesOnBlobWithRoiOffset() {
-        let data = frame(background: grey, rects: [(28, 0, 8, 48, red)])
-        let (detector, out) = detect(data, preset: .red)
-        let mask = detector.maskPixels
-        for roi in 0..<LineCandidates.roiCount {
-            let sx = out.seedX[roi][0]
-            let sy = out.seedY[roi][0]
-            XCTAssertEqual(sy, roiTop[roi])
-            XCTAssertEqual(mask[sy * width + sx], 255)
-            XCTAssertEqual(sx, mask[sy * width..<(sy + 1) * width].firstIndex(of: 255).map { $0 - sy * width })
+    private var bgra: [UInt8] {
+        picture.flatMap { [UInt8($0 & 0xFF), UInt8(($0 >> 8) & 0xFF), UInt8($0 >> 16), 255] }
+    }
+
+    private func find() -> Double {
+        bgra.withUnsafeBufferPointer { detector.findLine($0.baseAddress!, width: width, height: height) }
+    }
+
+    private func path() -> [CGPoint] {
+        let position = find()
+        return bgra.withUnsafeBufferPointer {
+            detector.findPath($0.baseAddress!, width: width, height: height, position: position)
         }
     }
 
-    func testRgbaOrderGivesSameResult() {
-        let rects = [(x: 28, y: 0, w: 8, h: 48, color: red)]
-        let (_, bgra) = detect(frame(background: grey, rects: rects), preset: .red)
-        let (_, rgba) = detect(frame(background: grey, order: .rgba, rects: rects), preset: .red, order: .rgba)
-        XCTAssertEqual(rgba.count[0], 1)
-        XCTAssertEqual(rgba.x[0][0], bgra.x[0][0])
-        XCTAssertEqual(rgba.area[0][0], bgra.area[0][0])
+    // Every point and the line between two points must be on the tape.
+    private func assertOnLine(_ path: [CGPoint], line: UInt = #line) {
+        for (a, b) in zip(path, path.dropFirst()) {
+            for k in 0...10 {
+                let x = Int((a.x + (b.x - a.x) * CGFloat(k) / 10).rounded())
+                let y = Int((a.y + (b.y - a.y) * CGFloat(k) / 10).rounded())
+                XCTAssertEqual(picture[y * width + x], red, "off the line at \(x), \(y)", line: line)
+            }
+        }
     }
 
-    func testBlackPresetFindsBlackLineOnWhite() {
-        let data = frame(background: (240, 240, 240), rects: [(10, 0, 6, 48, (10, 10, 10))])
-        let (_, out) = detect(data, preset: .black)
-        XCTAssertEqual(out.count[1], 1)
-        XCTAssertEqual(out.x[1][0], 12.5, accuracy: 0.5)
+    func testPositionGoesFromLeftToRight() {
+        XCTAssertTrue(find().isNaN)
+        rect(46, 0, 9, height, red)
+        XCTAssertEqual(find(), 0, accuracy: 0.01)
+        clear()
+        rect(71, 0, 9, height, red)
+        XCTAssertEqual(find(), 0.5, accuracy: 0.01)
+        clear()
+        rect(21, 0, 9, height, red)
+        XCTAssertEqual(find(), -0.5, accuracy: 0.01)
     }
 
-    func testRedHuePresetMatchesBothSidesOfTheWrap() {
-        let pinkRed: (UInt8, UInt8, UInt8) = (220, 20, 60)
-        let orangeRed: (UInt8, UInt8, UInt8) = (220, 60, 20)
-        let data = frame(background: grey, rects: [(8, 0, 8, 48, pinkRed), (40, 0, 8, 48, orangeRed)])
-        let (_, out) = detect(data, preset: .red)
-        XCTAssertEqual(out.count[0], 2)
-    }
-
-    func testFullWidthBlobIsRejected() {
-        let data = frame(background: grey, rects: [(0, 32, 64, 10, red)])
-        let (_, out) = detect(data, preset: .red)
-        XCTAssertEqual(out.count[0], 0)
-    }
-
-    func testTooSmallBlobIsRejected() {
-        let data = frame(background: grey, rects: [(30, 36, 4, 4, red)])
-        XCTAssertEqual(detect(data, preset: .red, minArea: 5).1.count[0], 1)
-        XCTAssertEqual(detect(data, preset: .red, minArea: 100).1.count[0], 0)
-    }
-
-    func testHollowBlobIsRejected() {
-        var rects: [(x: Int, y: Int, w: Int, h: Int, color: (UInt8, UInt8, UInt8))] = []
-        for i in 0..<36 { rects.append((10 + i, 6 + i, 3, 1, red)) }
-        let data = frame(background: grey, rects: rects)
-        let rois = (top: [0, 0, 0], bottom: [48, 48, 48])
-        let (detector, out) = detect(data, preset: .red, minArea: 10, rois: rois)
-        XCTAssertGreaterThan(detector.coverage(), 0)
-        XCTAssertEqual(out.count[0], 0)
-    }
-
-    func testEmptyFrameHasNoCoverageOrCandidates() {
-        let (detector, out) = detect(frame(background: grey), preset: .black)
+    func testCoverageIsTheShareOfTheBandInTheLineColour() {
         XCTAssertEqual(detector.coverage(), 0)
-        XCTAssertEqual(out.count, [0, 0, 0])
+        _ = find()
+        XCTAssertEqual(detector.coverage(), 0)
+        rect(40, 0, 20, height, red)
+        _ = find()
+        XCTAssertEqual(detector.coverage(), 20.0 / Double(width), accuracy: 0.02)
     }
 
-    func testCoverageIsShareOfLinePixels() {
-        let data = frame(background: grey, rects: [(0, 0, 32, 48, red)])
-        let (detector, _) = detect(data, preset: .red)
-        XCTAssertEqual(detector.coverage(), 0.5, accuracy: 0.05)
+    func testEveryPresetFindsItsColour() {
+        let lines = [0x101010, 0xF5F5F5, red, 0x28A03C, 0x2350B4, 0xDCBE28]
+        for (preset, colour) in zip(ColorPreset.allCases, lines) {
+            detector.setRange(preset.range!)
+            rect(71, 0, 9, height, colour)
+            XCTAssertEqual(find(), 0.5, accuracy: 0.02, preset.rawValue)
+        }
     }
 
-    func testCoverageBeforeDetectIsZero() {
-        XCTAssertEqual(LineDetector().coverage(), 0)
+    func testCustomColourIsFound() {
+        detector.setRange(HsvRange.fromRgb(0xA0, 0x40, 0xC0))
+        rect(71, 0, 9, height, 0xA040C0)
+        XCTAssertEqual(find(), 0.5, accuracy: 0.02)
     }
 
-    func testMorphologyRemovesSpecksAndFillsHoles() {
-        let speck = frame(background: grey, rects: [(20, 20, 1, 1, red)])
-        XCTAssertEqual(detect(speck, preset: .red).0.coverage(), 0)
-        let hole = frame(background: grey, rects: [(10, 10, 20, 12, red), (19, 15, 2, 2, grey)])
-        let (detector, _) = detect(hole, preset: .red)
-        XCTAssertEqual(detector.maskPixels[15 * width + 19], 255)
-        XCTAssertEqual(detector.maskPixels[16 * width + 20], 255)
+    func testRedPresetMatchesBothSidesOfTheHueWrap() {
+        rect(71, 0, 9, height, 0xDC143C)
+        XCTAssertEqual(find(), 0.5, accuracy: 0.02)
+        rect(71, 0, 9, height, 0xDC3C14)
+        XCTAssertEqual(find(), 0.5, accuracy: 0.02)
+    }
+
+    func testLineOutsideTheBandIsIgnored() {
+        let top = LineDetector.bandTop(height)
+        let bottom = LineDetector.bandBottom(height)
+        rect(46, 0, 9, top - 5, red)
+        rect(46, bottom + 5, 9, height - bottom - 5, red)
+        XCTAssertTrue(find().isNaN)
+    }
+
+    func testSpecksAndCoveredFloorAreNoLine() {
+        rect(50, 80, 3, 3, red)
+        XCTAssertTrue(find().isNaN)
+        rect(0, 0, width, height, red)
+        XCTAssertTrue(find().isNaN)
+    }
+
+    func testCornerBarMovesThePositionToItsSide() {
+        rect(46, 80, 9, 20, red)
+        rect(46, 74, 55, 6, red)
+        XCTAssertGreaterThan(find(), LineFollowerController.sideMin)
+    }
+
+    func testTwoLinesKeepsTheOneItFollowed() {
+        rect(66, 0, 9, height, red)
+        XCTAssertEqual(find(), 0.4, accuracy: 0.01)
+        rect(31, 0, 9, height, red)
+        XCTAssertEqual(find(), 0.4, accuracy: 0.01)
+        // After a reset the line closest to the centre wins.
+        detector.reset()
+        XCTAssertEqual(find(), -0.3, accuracy: 0.01)
+    }
+
+    func testPathIsTwoPointsOnAStraightLine() {
+        XCTAssertTrue(path().isEmpty)
+        // Slants to the right going up.
+        for y in 0..<height { rect(66 - y / 4, y, 9, 1, red) }
+        let path = path()
+        assertOnLine(path)
+        XCTAssertLessThanOrEqual(path.count, 3)
+        XCTAssertLessThan(path.last!.y, 30)
+    }
+
+    func testPathHasMorePointsInACurve() {
+        // Quarter circle to the right, radius 50.
+        for y in 0..<height {
+            for x in 0..<width {
+                let r = hypot(Double(x - 90), Double(y - 80))
+                if y > 80 ? x >= 36 && x <= 44 : r >= 46 && r <= 54 { picture[y * width + x] = red }
+            }
+        }
+        let path = path()
+        assertOnLine(path)
+        XCTAssertGreaterThanOrEqual(path.count, 5)
+        XCTAssertGreaterThan(path.last!.x, 75)
+    }
+
+    func testPathGoesRoundASharpCorner() {
+        rect(20, 40, 9, 60, red)
+        rect(20, 40, 81, 9, red)
+        let path = path()
+        assertOnLine(path)
+        XCTAssertGreaterThan(path.last!.x, 85)
+        XCTAssertEqual(path.last!.y, 44, accuracy: 2)
+    }
+
+    func testPathGoesStraightOverACrossing() {
+        rect(46, 0, 9, height, red)
+        rect(0, 45, width, 9, red)
+        let path = path()
+        assertOnLine(path)
+        XCTAssertEqual(path.last!.x, 50, accuracy: 2)
+        XCTAssertLessThan(path.last!.y, 30)
+    }
+
+    func testPathStopsWhereTheLineIsNotClear() {
+        rect(46, 60, 9, 40, red)
+        // Too thin to trust.
+        rect(50, 0, 1, 60, red)
+        XCTAssertGreaterThan(path().last!.y, 50)
+        // Runs into something big in the same colour.
+        rect(0, 0, width, 60, red)
+        XCTAssertGreaterThan(path().last!.y, 45)
+    }
+
+    func testPathStopsWhereTheLineEnds() {
+        rect(46, 60, 9, 40, red)
+        // Another line further up that does not touch it.
+        rect(80, 0, 9, 60, red)
+        let path = path()
+        XCTAssertEqual(path.last!.x, 50, accuracy: 1)
+        XCTAssertGreaterThan(path.last!.y, 45)
+    }
+
+    func testPathDoesNotChangeTheFollowedLine() {
+        rect(66, 0, 9, height, red)
+        let position = find()
+        _ = path()
+        XCTAssertEqual(find(), position)
+    }
+
+    func testTinyPicturesAreSafe() {
+        let pixels = [UInt8](repeating: 0, count: 9 * 9 * 4)
+        XCTAssertTrue(detector.findLine(pixels, width: 2, height: 9).isNaN)
+        XCTAssertTrue(detector.findLine(pixels, width: 9, height: 5).isNaN)
     }
 }

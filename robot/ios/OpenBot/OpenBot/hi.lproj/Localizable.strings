@@ -215,6 +215,7 @@
 
 /* Line Follower */
 "LineFollower" = "लाइन फॉलोअर";
+"lineFollowerRobotSpeed" = "रोबोट की गति";
 "lineFollowerLineColour" = "लाइन का रंग";
 "lineFollowerLatency" = "विलंबता";
 "lineFollowerCoverage" = "कवरेज";
@@ -223,22 +224,12 @@
 "lineFollowerRed" = "लाल";
 "lineFollowerGreen" = "हरा";
 "lineFollowerBlue" = "नीला";
-"lineFollowerShowMask" = "मास्क दिखाएँ";
-"lineFollowerSensitivity" = "संवेदनशीलता";
-"lineFollowerSteering" = "स्टीयरिंग";
-"lineFollowerResetDefaults" = "डिफ़ॉल्ट पर लौटाएँ";
-"lineFollowerDamping" = "स्थिरता";
-"lineFollowerMaxCorrection" = "मोड़";
-"lineFollowerMinSpeed" = "बैकस्पिन";
 "lineFollowerConnectFirst" = "पहले रोबोट कनेक्ट करें (Bluetooth)";
 "lineFollowerCameraNotReady" = "कैमरा चित्र का इंतज़ार करें";
 "lineFollowerStateIdle" = "कैमरे का इंतज़ार";
 "lineFollowerStateReady" = "तैयार";
 "lineFollowerStateTracking" = "लाइन का पीछा कर रहा है";
-"lineFollowerStateLineLost" = "लाइन खो गई";
-"lineFollowerStatePivoting" = "लाइन ढूंढने के लिए घूम रहा है";
-"lineFollowerStateCorner" = "मोड़ पर घूम रहा है";
-"lineFollowerStateRecovering" = "लाइन फिर मिल गई";
+"lineFollowerStateSearching" = "लाइन ढूंढने के लिए घूम रहा है";
 "lineFollowerStateStopped" = "रुका हुआ";
 "lineFollowerStateError" = "त्रुटि";
 "lineFollowerReasonUser" = "उपयोगकर्ता ने रोका";

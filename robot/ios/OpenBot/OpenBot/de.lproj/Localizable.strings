@@ -215,6 +215,7 @@
 
 /* Line Follower */
 "LineFollower" = "Linien-​Folger";
+"lineFollowerRobotSpeed" = "Roboter-Tempo";
 "lineFollowerLineColour" = "Linienfarbe";
 "lineFollowerLatency" = "Latenz";
 "lineFollowerCoverage" = "Abdeckung";
@@ -223,22 +224,12 @@
 "lineFollowerRed" = "Rot";
 "lineFollowerGreen" = "Grün";
 "lineFollowerBlue" = "Blau";
-"lineFollowerShowMask" = "Maske zeigen";
-"lineFollowerSensitivity" = "Empfindlichkeit";
-"lineFollowerSteering" = "Lenkung";
-"lineFollowerResetDefaults" = "Auf Standard zurücksetzen";
-"lineFollowerDamping" = "Stabilität";
-"lineFollowerMaxCorrection" = "Kurve";
-"lineFollowerMinSpeed" = "Rückdrehen";
 "lineFollowerConnectFirst" = "Verbinde zuerst den Roboter (Bluetooth)";
 "lineFollowerCameraNotReady" = "Warte auf das Kamerabild";
 "lineFollowerStateIdle" = "Warte auf Kamera";
 "lineFollowerStateReady" = "Bereit";
 "lineFollowerStateTracking" = "Folgt der Linie";
-"lineFollowerStateLineLost" = "Linie verloren";
-"lineFollowerStatePivoting" = "Dreht sich zur Linie";
-"lineFollowerStateCorner" = "Dreht an der Ecke";
-"lineFollowerStateRecovering" = "Linie wiedergefunden";
+"lineFollowerStateSearching" = "Dreht sich zur Linie";
 "lineFollowerStateStopped" = "Gestoppt";
 "lineFollowerStateError" = "Fehler";
 "lineFollowerReasonUser" = "Vom Benutzer gestoppt";

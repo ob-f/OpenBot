@@ -1,6 +1,6 @@
 import Foundation
 
-/// OpenCV HSV range: H 0-179, S and V 0-255; hMin > hMax wraps.
+/// HSV range: H 0-179, S and V 0-255; hMin > hMax wraps.
 struct HsvRange: Hashable {
     static let hMaxValue = 179
     static let svMax = 255
@@ -23,33 +23,22 @@ struct HsvRange: Hashable {
         self.vMax = HsvRange.clamp(Swift.max(vMin, vMax), HsvRange.svMax)
     }
 
-    /// Range around an RGB colour; sensitivity 0-100 widens it.
-    static func fromRgb(_ r: Int, _ g: Int, _ b: Int, sensitivity: Int) -> HsvRange {
+    /// Range around an RGB colour.
+    static func fromRgb(_ r: Int, _ g: Int, _ b: Int) -> HsvRange {
         let hsv = toHsv(r, g, b)
-        let t = Double(Swift.max(0, Swift.min(100, sensitivity))) / 100.0
         let h = hsv[0]
         let sat = hsv[1]
         let v = hsv[2]
         if sat < greySaturation {
-            if v < 128 {
-                return HsvRange(hMin: 0, hMax: hMaxValue, sMin: 0, sMax: svMax,
-                                vMin: 0, vMax: round(Double(v) + 40 + 60 * t))
-            }
-            return HsvRange(hMin: 0, hMax: hMaxValue, sMin: 0, sMax: round(Double(sat) + 30 + 40 * t),
-                            vMin: round(Double(v) - 40 - 60 * t), vMax: svMax)
+            if v < 128 { return HsvRange(hMin: 0, hMax: hMaxValue, sMin: 0, sMax: svMax, vMin: 0, vMax: v + 70) }
+            return HsvRange(hMin: 0, hMax: hMaxValue, sMin: 0, sMax: sat + 50, vMin: v - 70, vMax: svMax)
         }
-        let half = round(8 + 12 * t)
-        let hues = hMaxValue + 1
-        return HsvRange(
-            hMin: floorMod(h - half, hues),
-            hMax: floorMod(h + half, hues),
-            sMin: Swift.max(40, round(Double(sat) - 60 - 60 * t)),
-            sMax: svMax,
-            vMin: Swift.max(40, round(Double(v) - 80 - 60 * t)),
-            vMax: svMax)
+        return HsvRange(hMin: floorMod(h - 14, hMaxValue + 1), hMax: floorMod(h + 14, hMaxValue + 1),
+                        sMin: Swift.max(40, sat - 90), sMax: svMax,
+                        vMin: Swift.max(40, v - 110), vMax: svMax)
     }
 
-    /// RGB (0-255) to OpenCV HSV.
+    /// RGB (0-255) to HSV in the same units.
     static func toHsv(_ r: Int, _ g: Int, _ b: Int) -> [Int] {
         let maxC = Swift.max(r, Swift.max(g, b))
         let minC = Swift.min(r, Swift.min(g, b))
@@ -68,24 +57,6 @@ struct HsvRange: Hashable {
         hMin > hMax
     }
 
-    /// Lower range: hMin..179 when wrapping.
-    func lowerA() -> [Double] {
-        [Double(hMin), Double(sMin), Double(vMin)]
-    }
-
-    func upperA() -> [Double] {
-        [Double(wrapsHue ? HsvRange.hMaxValue : hMax), Double(sMax), Double(vMax)]
-    }
-
-    /// Second range 0..hMax, only when the hue wraps.
-    func lowerB() -> [Double] {
-        [0, Double(sMin), Double(vMin)]
-    }
-
-    func upperB() -> [Double] {
-        [Double(hMax), Double(sMax), Double(vMax)]
-    }
-
     func contains(_ h: Int, _ s: Int, _ v: Int) -> Bool {
         let hueOk = wrapsHue ? (h >= hMin || h <= hMax) : (h >= hMin && h <= hMax)
         return hueOk && s >= sMin && s <= sMax && v >= vMin && v <= vMax
@@ -96,7 +67,7 @@ struct HsvRange: Hashable {
     }
 
     private static func round(_ value: Double) -> Int {
-        LineMath.round(value)
+        Int(value.rounded())
     }
 
     private static func floorMod(_ a: Int, _ b: Int) -> Int {

@@ -2,49 +2,62 @@ import DropDown
 import UIKit
 
 /// Line Follower settings panel: swipe down to hide, up to show.
-final class LineFollowerSettingsView: UIView, UIGestureRecognizerDelegate {
+final class LineFollowerSettingsView: UIView {
     private static let margin: CGFloat = 12
-    private static let rowHeight: CGFloat = 42
+    private static let fontSize: CGFloat = 15
+    private static let rowHeight: CGFloat = 48
+    private static let bottomPadding: CGFloat = 8
     private static let headerHeight: CGFloat = 48
+
+    /// The numbers under the settings.
+    struct Info {
+        let speed: String
+        let coverage: String
+        let latency: String
+        let resolution: String
+    }
 
     var onBluetooth: (() -> Void)?
     var onCamera: (() -> Void)?
     var onStart: (() -> Void)?
     var onStop: (() -> Void)?
-    var onShowMask: ((Bool) -> Void)?
     var onCustomColour: (() -> Void)?
-    var onReset: (() -> Void)?
     /// Called after every change of the settings, which the screen keeps and applies.
     var onChange: (() -> Void)?
     /// Bottom constraint set by the screen; swipes move it.
     var bottomConstraint: NSLayoutConstraint?
+    /// Room for the home indicator below the rows.
+    var bottomInset: CGFloat = 0 {
+        didSet {
+            if bottomInset != oldValue { stackBottom?.constant = -LineFollowerSettingsView.bottomPadding - bottomInset }
+        }
+    }
 
     private let settings: LineFollowerSettings
-    private let scrollView = UIScrollView()
     private let stack = UIStackView()
+    private var stackBottom: NSLayoutConstraint?
     private let autoSwitch = UISwitch()
-    private let resetButton = UIButton(type: .system)
     private let bluetoothButton = UIButton(type: .custom)
     private let cameraButton = UIButton(type: .custom)
-    private let maskBox = UIButton(type: .system)
     private let colourButton = UIButton(type: .system)
     private let colourBar = UIView()
     private let colourList = DropDown()
-    private let speedValue = LineFollowerSettingsView.makeValue()
-    private let resolutionValue = LineFollowerSettingsView.makeValue()
-    private let latencyValue = LineFollowerSettingsView.makeValue()
-    private let coverageValue = LineFollowerSettingsView.makeValue()
-    private var steppers: [SettingStepper] = []
+    private let speedValue = LineFollowerSettingsView.makeLabel()
+    private let coverageValue = LineFollowerSettingsView.makeLabel(alignment: .right)
+    private let latencyValue = LineFollowerSettingsView.makeLabel()
+    private let resolutionValue = LineFollowerSettingsView.makeLabel(alignment: .right)
+    private let robotSpeedValue = LineFollowerSettingsView.makeLabel(alignment: .center)
 
     init(settings: LineFollowerSettings) {
         self.settings = settings
         super.init(frame: .zero)
         backgroundColor = Colors.freeRoamButtonsColor
         layer.cornerRadius = 15
+        layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
         addSwipes()
         let bar = makeBar()
         let header = makeHeader()
-        for view in [bar, header, scrollView] {
+        for view in [bar, header, stack] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
@@ -71,19 +84,16 @@ final class LineFollowerSettingsView: UIView, UIGestureRecognizerDelegate {
         bluetoothButton.setImage(connected ? Images.bluetoothConnected_v2 : Images.bluetoothDisconnected_v2, for: .normal)
     }
 
-    func setTiming(speed: String, resolution: String) {
-        speedValue.text = speed
-        resolutionValue.text = resolution
-    }
-
-    func setSignal(latency: String, coverage: String) {
-        latencyValue.text = latency
-        coverageValue.text = coverage
+    func setInfo(_ info: Info) {
+        speedValue.text = info.speed
+        coverageValue.text = info.coverage
+        latencyValue.text = info.latency
+        resolutionValue.text = info.resolution
     }
 
     /// Shows the current settings again, after they were changed from outside.
     func refresh() {
-        for stepper in steppers { stepper.refresh() }
+        robotSpeedValue.text = "\(settings.speedPct)%"
         refreshColour()
     }
 
@@ -93,21 +103,23 @@ final class LineFollowerSettingsView: UIView, UIGestureRecognizerDelegate {
         for direction in [UISwipeGestureRecognizer.Direction.down, .up] {
             let swipe = UISwipeGestureRecognizer(target: self, action: #selector(swiped))
             swipe.direction = direction
-            swipe.delegate = self
             addGestureRecognizer(swipe)
         }
     }
 
-    // Same distances as the other screens' panels.
     @objc private func swiped(_ gesture: UISwipeGestureRecognizer) {
-        bottomConstraint?.constant = gesture.direction == .down ? width - adapted(dimensionSize: 50, to: .height) + 5 : 5
-        UIView.animate(withDuration: 0.25) { self.superview?.layoutIfNeeded() }
+        setCollapsed(gesture.direction == .down)
     }
 
-    // Swipes still work over the scrolling settings.
-    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
-                           shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
-        true
+    /// Collapsed, only the Auto Mode row stays in view.
+    func setCollapsed(_ collapsed: Bool) {
+        superview?.layoutIfNeeded()
+        bottomConstraint?.constant = collapsed ? stack.bounds.height + LineFollowerSettingsView.bottomPadding : 0
+        UIView.animate(withDuration: 0.25) {
+            // The rows would show behind the home indicator.
+            self.stack.alpha = collapsed ? 0 : 1
+            self.superview?.layoutIfNeeded()
+        }
     }
 
     // MARK: - Layout
@@ -115,30 +127,22 @@ final class LineFollowerSettingsView: UIView, UIGestureRecognizerDelegate {
     private func layoutContent(bar: UIView, header: UIView) {
         let margin = LineFollowerSettingsView.margin
         stack.axis = .vertical
-        // Rows share the panel height equally, so no empty space is left at the bottom.
-        stack.distribution = .fillEqually
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        scrollView.addSubview(stack)
+        let bottom = stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -LineFollowerSettingsView.bottomPadding)
+        stackBottom = bottom
         NSLayoutConstraint.activate([
-            bar.topAnchor.constraint(equalTo: topAnchor, constant: 10),
+            bar.topAnchor.constraint(equalTo: topAnchor, constant: 12),
             bar.centerXAnchor.constraint(equalTo: centerXAnchor),
             bar.widthAnchor.constraint(equalToConstant: adapted(dimensionSize: 50, to: .height)),
             bar.heightAnchor.constraint(equalToConstant: 5),
-            header.topAnchor.constraint(equalTo: bar.bottomAnchor, constant: 8),
-            // In line with the names and the stepper boxes below, which sit 8 pt inside the rows.
+            header.topAnchor.constraint(equalTo: bar.bottomAnchor, constant: 4),
+            // In line with the rows below, which have 8 pt margins.
             header.leadingAnchor.constraint(equalTo: leadingAnchor, constant: margin + 8),
             header.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -(margin + 8)),
             header.heightAnchor.constraint(equalToConstant: LineFollowerSettingsView.headerHeight),
-            scrollView.topAnchor.constraint(equalTo: header.bottomAnchor),
-            scrollView.leadingAnchor.constraint(equalTo: leadingAnchor),
-            scrollView.trailingAnchor.constraint(equalTo: trailingAnchor),
-            scrollView.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -16),
-            stack.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor),
-            stack.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor),
-            stack.leadingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.leadingAnchor, constant: margin),
-            stack.trailingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.trailingAnchor, constant: -margin),
-            stack.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor, constant: -margin * 2),
-            stack.heightAnchor.constraint(greaterThanOrEqualTo: scrollView.frameLayoutGuide.heightAnchor)
+            stack.topAnchor.constraint(equalTo: header.bottomAnchor),
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: margin),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -margin),
+            bottom
         ])
     }
 
@@ -155,21 +159,17 @@ final class LineFollowerSettingsView: UIView, UIGestureRecognizerDelegate {
         autoSwitch.onTintColor = Colors.title
         autoSwitch.addTarget(self, action: #selector(autoChanged), for: .valueChanged)
         autoSwitch.setContentCompressionResistancePriority(.required, for: .horizontal)
-        resetButton.setImage(UIImage(systemName: "arrow.counterclockwise"), for: .normal)
-        resetButton.tintColor = .label
-        resetButton.accessibilityLabel = Strings.lineFollowerResetDefaults
-        resetButton.addTarget(self, action: #selector(resetTapped), for: .touchUpInside)
         for (button, action) in [(bluetoothButton, #selector(bluetoothTapped)), (cameraButton, #selector(cameraTapped))] {
             button.imageView?.contentMode = .scaleAspectFit
             button.addTarget(self, action: action, for: .touchUpInside)
         }
         cameraButton.setImage(Images.frontCamera, for: .normal)
         setBluetoothConnected(isBluetoothConnected)
-        for button in [resetButton, bluetoothButton, cameraButton] {
+        for button in [bluetoothButton, cameraButton] {
             button.widthAnchor.constraint(equalToConstant: 40).isActive = true
             button.heightAnchor.constraint(equalToConstant: 40).isActive = true
         }
-        let row = UIStackView(arrangedSubviews: [auto, autoSwitch, UIView(), resetButton, bluetoothButton, cameraButton])
+        let row = UIStackView(arrangedSubviews: [auto, autoSwitch, UIView(), bluetoothButton, cameraButton])
         row.spacing = 8
         row.alignment = .center
         row.setCustomSpacing(20, after: auto)
@@ -178,99 +178,73 @@ final class LineFollowerSettingsView: UIView, UIGestureRecognizerDelegate {
     }
 
     private func buildContent() {
-        let steering = makeStepper(title: Strings.lineFollowerSteering, min: 0.2, max: 2, steps: 18,
-                                   get: { [settings] in settings.steeringGain },
-                                   set: { [settings] in settings.steeringGain = $0 },
-                                   format: { String(format: "%.1fx", $0) })
-        let maxCorrection = makeStepper(title: Strings.lineFollowerMaxCorrection, min: 0.1, max: 1, steps: 18,
-                                        get: { [settings] in settings.maxCorrection },
-                                        set: { [settings] in settings.maxCorrection = $0 },
-                                        format: { String(format: "%.2f", $0) })
-        let sensitivity = makeStepper(title: Strings.lineFollowerSensitivity, min: 0, max: 100, steps: 20,
-                                      get: { [settings] in Double(settings.sensitivity) },
-                                      set: { [settings] in settings.sensitivity = Int($0.rounded()) },
-                                      format: { String(format: "%d", Int($0.rounded())) })
-        let damping = makeStepper(title: Strings.lineFollowerDamping, min: 0, max: 1, steps: 50,
-                                  get: { [settings] in settings.kD },
-                                  set: { [settings] in settings.kD = $0 },
-                                  format: { String(format: "%.2f", $0) })
-        let minSpeed = makeStepper(title: Strings.lineFollowerMinSpeed, min: -1, max: 0.5, steps: 30,
-                                   get: { [settings] in settings.minSpeed },
-                                   set: { [settings] in settings.minSpeed = Swift.min($0, settings.maxSpeed) },
-                                   format: { String(format: "%.2f", $0) })
-
         speedValue.text = "*** fps"
-        resolutionValue.text = "***"
-        stack.addArrangedSubview(makeRow([steering, makeMaskBox()]))
+        stack.addArrangedSubview(makeSpeedRow())
         stack.addArrangedSubview(makeColourRow())
-        stack.addArrangedSubview(makeRow([LineFollowerSettingsView.makeName(Strings.speed), speedValue,
-                                          LineFollowerSettingsView.makeName(Strings.lineFollowerResolution), resolutionValue]))
-        stack.addArrangedSubview(makeRow([LineFollowerSettingsView.makeName(Strings.lineFollowerLatency), latencyValue,
-                                          LineFollowerSettingsView.makeName(Strings.lineFollowerCoverage), coverageValue]))
-        stack.addArrangedSubview(makeRow([maxCorrection, sensitivity]))
-        stack.addArrangedSubview(makeRow([damping, minSpeed]))
+        stack.addArrangedSubview(makeInfoRow(Strings.speed, speedValue, Strings.lineFollowerCoverage, coverageValue))
+        stack.addArrangedSubview(makeInfoRow(Strings.lineFollowerLatency, latencyValue,
+                                             Strings.lineFollowerResolution, resolutionValue))
     }
 
     private func makeRow(_ views: [UIView]) -> UIStackView {
         let row = UIStackView(arrangedSubviews: views)
-        row.distribution = .fillEqually
-        row.alignment = .fill
-        row.heightAnchor.constraint(greaterThanOrEqualToConstant: LineFollowerSettingsView.rowHeight).isActive = true
+        row.isLayoutMarginsRelativeArrangement = true
+        row.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 8)
+        row.heightAnchor.constraint(equalToConstant: LineFollowerSettingsView.rowHeight).isActive = true
         return row
     }
 
-    private func makeStepper(title: String, min: Double, max: Double, steps: Int,
-                             get: @escaping () -> Double, set: @escaping (Double) -> Void,
-                             format: @escaping (Double) -> String) -> SettingStepper {
-        let stepper = SettingStepper(title: title, min: min, max: max, steps: steps, get: get, set: set, format: format)
-        stepper.onChange = { [weak self] in self?.onChange?() }
-        steppers.append(stepper)
-        return stepper
+    // Name, value and a right half, in the same columns in every row.
+    private func makeColumns(_ name: UIView, _ value: UIView, _ right: UIView) -> UIStackView {
+        let row = makeRow([name, value, right])
+        row.setCustomSpacing(4, after: name)
+        row.setCustomSpacing(16, after: value)
+        value.widthAnchor.constraint(equalTo: name.widthAnchor).isActive = true
+        right.widthAnchor.constraint(equalTo: name.widthAnchor, multiplier: 2).isActive = true
+        return row
     }
 
-    private func makeMaskBox() -> UIButton {
-        var configuration = UIButton.Configuration.plain()
-        configuration.title = Strings.lineFollowerShowMask
-        configuration.imagePadding = 8
-        configuration.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 0)
-        configuration.baseForegroundColor = Colors.border
-        configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer {
-            var attributes = $0
-            attributes.font = .systemFont(ofSize: 17)
-            return attributes
-        }
-        maskBox.configuration = configuration
-        maskBox.contentHorizontalAlignment = .leading
-        maskBox.configurationUpdateHandler = { button in
-            var updated = button.configuration
-            updated?.image = UIImage(systemName: button.isSelected ? "checkmark.square.fill" : "square")
-            button.configuration = updated
-        }
-        maskBox.addTarget(self, action: #selector(maskTapped), for: .touchUpInside)
-        return maskBox
+    private func makeSpeedRow() -> UIStackView {
+        let minus = makeStepButton(Images.minus, "-", #selector(minusTapped))
+        let plus = makeStepButton(Images.plus, "+", #selector(plusTapped))
+        robotSpeedValue.widthAnchor.constraint(equalToConstant: 56).isActive = true
+        return makeRow([LineFollowerSettingsView.makeName(Strings.lineFollowerRobotSpeed), minus, robotSpeedValue, plus])
+    }
+
+    private func makeStepButton(_ image: UIImage?, _ label: String, _ action: Selector) -> UIButton {
+        let button = UIButton(type: .system)
+        button.setImage(image, for: .normal)
+        button.tintColor = Colors.border
+        button.accessibilityLabel = Strings.lineFollowerRobotSpeed + " " + label
+        button.addTarget(self, action: action, for: .touchUpInside)
+        button.widthAnchor.constraint(equalToConstant: 48).isActive = true
+        return button
+    }
+
+    private func makeInfoRow(_ name: String, _ value: UILabel, _ rightName: String, _ rightValue: UILabel) -> UIStackView {
+        rightValue.setContentHuggingPriority(.required, for: .horizontal)
+        let right = UIStackView(arrangedSubviews: [LineFollowerSettingsView.makeName(rightName), rightValue])
+        return makeColumns(LineFollowerSettingsView.makeName(name), value, right)
     }
 
     private func makeColourRow() -> UIStackView {
-        let title = LineFollowerSettingsView.makeName(Strings.lineFollowerLineColour)
         colourButton.contentHorizontalAlignment = .leading
         colourButton.addTarget(self, action: #selector(colourTapped), for: .touchUpInside)
         setupColourList()
         colourBar.layer.cornerRadius = 4
+        // A white line colour must show on the light panel.
+        colourBar.layer.borderWidth = 1
+        colourBar.layer.borderColor = UIColor.gray.cgColor
         colourBar.translatesAutoresizingMaskIntoConstraints = false
         let barSlot = UIView()
         barSlot.addSubview(colourBar)
         NSLayoutConstraint.activate([
-            colourBar.leadingAnchor.constraint(equalTo: barSlot.leadingAnchor, constant: 8),
-            colourBar.trailingAnchor.constraint(equalTo: barSlot.trailingAnchor, constant: -8),
+            colourBar.leadingAnchor.constraint(equalTo: barSlot.leadingAnchor),
+            colourBar.trailingAnchor.constraint(equalTo: barSlot.trailingAnchor),
             colourBar.centerYAnchor.constraint(equalTo: barSlot.centerYAnchor),
             colourBar.heightAnchor.constraint(equalToConstant: 16)
         ])
-        let row = UIStackView(arrangedSubviews: [title, colourButton, barSlot])
-        row.alignment = .fill
-        row.heightAnchor.constraint(greaterThanOrEqualToConstant: LineFollowerSettingsView.rowHeight).isActive = true
-        title.widthAnchor.constraint(equalTo: colourButton.widthAnchor).isActive = true
-        barSlot.widthAnchor.constraint(equalTo: title.widthAnchor, multiplier: 2).isActive = true
-        return row
+        return makeColumns(LineFollowerSettingsView.makeName(Strings.lineFollowerLineColour), colourButton, barSlot)
     }
 
     // MARK: - Colour
@@ -283,6 +257,12 @@ final class LineFollowerSettingsView: UIView, UIGestureRecognizerDelegate {
         configuration.imagePlacement = .trailing
         configuration.imagePadding = 6
         configuration.contentInsets = .zero
+        configuration.titleLineBreakMode = .byTruncatingTail
+        configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer {
+            var attributes = $0
+            attributes.font = .systemFont(ofSize: LineFollowerSettingsView.fontSize)
+            return attributes
+        }
         colourButton.configuration = configuration
         colourBar.backgroundColor = displayColour(settings.preset)
     }
@@ -346,136 +326,35 @@ final class LineFollowerSettingsView: UIView, UIGestureRecognizerDelegate {
 
     @objc private func bluetoothTapped() { onBluetooth?() }
     @objc private func cameraTapped() { onCamera?() }
-    @objc private func resetTapped() { onReset?() }
+    @objc private func minusTapped() { changeSpeed(-LineFollowerSettings.speedStepPct) }
+    @objc private func plusTapped() { changeSpeed(LineFollowerSettings.speedStepPct) }
+
+    private func changeSpeed(_ stepPct: Int) {
+        settings.setSpeedPct(settings.speedPct + stepPct)
+        refresh()
+        onChange?()
+    }
 
     @objc private func autoChanged(_ sender: UISwitch) {
         if sender.isOn { onStart?() } else { onStop?() }
     }
 
-    @objc private func maskTapped() {
-        maskBox.isSelected.toggle()
-        onShowMask?(maskBox.isSelected)
-    }
-
     // MARK: - Factories
 
-    private static func makeLabel(size: CGFloat = 17, alignment: NSTextAlignment = .natural) -> UILabel {
+    private static func makeLabel(alignment: NSTextAlignment = .natural) -> UILabel {
         let label = UILabel()
-        label.font = .systemFont(ofSize: size)
+        label.font = .systemFont(ofSize: fontSize)
         label.textColor = Colors.border
         label.textAlignment = alignment
+        // Long words in some languages.
+        label.adjustsFontSizeToFitWidth = true
+        label.minimumScaleFactor = 0.7
         return label
     }
 
     private static func makeName(_ text: String) -> UILabel {
-        let label = PaddedLabel()
-        label.font = .systemFont(ofSize: 17)
-        label.textColor = Colors.border
-        label.numberOfLines = 2
+        let label = makeLabel()
         label.text = text
         return label
     }
-
-    private static func makeValue() -> UILabel {
-        makeLabel(alignment: .center)
-    }
-}
-
-private final class PaddedLabel: UILabel {
-    override func drawText(in rect: CGRect) {
-        super.drawText(in: rect.inset(by: UIEdgeInsets(top: 0, left: 8, bottom: 0, right: 0)))
-    }
-}
-
-/// Name and a - value + box; changes apply live.
-private final class SettingStepper: UIView {
-    var onChange: (() -> Void)?
-
-    private let min: Double
-    private let max: Double
-    private let steps: Int
-    private let get: () -> Double
-    private let set: (Double) -> Void
-    private let format: (Double) -> String
-    private let valueLabel = UILabel()
-
-    init(title: String, min: Double, max: Double, steps: Int, get: @escaping () -> Double,
-         set: @escaping (Double) -> Void, format: @escaping (Double) -> String) {
-        self.min = min
-        self.max = max
-        self.steps = steps
-        self.get = get
-        self.set = set
-        self.format = format
-        super.init(frame: .zero)
-        build(title)
-        refresh()
-    }
-
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    func refresh() {
-        valueLabel.text = format(get())
-    }
-
-    private func build(_ title: String) {
-        let name = PaddedLabel()
-        name.font = .systemFont(ofSize: 17)
-        name.textColor = Colors.border
-        name.numberOfLines = 1
-        name.text = title
-
-        let minus = makeButton(Images.minus, #selector(minusTapped))
-        let plus = makeButton(Images.plus, #selector(plusTapped))
-        valueLabel.font = .systemFont(ofSize: 17)
-        valueLabel.textColor = Colors.border
-        valueLabel.textAlignment = .center
-
-        let box = UIStackView(arrangedSubviews: [minus, valueLabel, plus])
-        box.translatesAutoresizingMaskIntoConstraints = false
-        // Small icons leave the room to the value.
-        minus.widthAnchor.constraint(equalToConstant: 18).isActive = true
-        plus.widthAnchor.constraint(equalToConstant: 18).isActive = true
-
-        let slot = UIView()
-        slot.addSubview(box)
-        NSLayoutConstraint.activate([
-            box.centerYAnchor.constraint(equalTo: slot.centerYAnchor),
-            box.heightAnchor.constraint(equalToConstant: 34),
-            box.leadingAnchor.constraint(equalTo: slot.leadingAnchor),
-            box.trailingAnchor.constraint(equalTo: slot.trailingAnchor, constant: -8)
-        ])
-
-        let row = UIStackView(arrangedSubviews: [name, slot])
-        row.distribution = .fillEqually
-        row.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(row)
-        NSLayoutConstraint.activate([
-            row.topAnchor.constraint(equalTo: topAnchor),
-            row.bottomAnchor.constraint(equalTo: bottomAnchor),
-            row.leadingAnchor.constraint(equalTo: leadingAnchor),
-            row.trailingAnchor.constraint(equalTo: trailingAnchor)
-        ])
-    }
-
-    private func makeButton(_ image: UIImage?, _ action: Selector) -> UIButton {
-        let button = UIButton(type: .system)
-        button.setImage(image, for: .normal)
-        button.setPreferredSymbolConfiguration(UIImage.SymbolConfiguration(pointSize: 11), forImageIn: .normal)
-        button.tintColor = Colors.border
-        button.addTarget(self, action: action, for: .touchUpInside)
-        return button
-    }
-
-    private func step(_ delta: Int) {
-        let position = Swift.max(0, Swift.min(steps, Int(((get() - min) / (max - min) * Double(steps)).rounded()) + delta))
-        set(min + (max - min) * Double(position) / Double(steps))
-        refresh()
-        onChange?()
-    }
-
-    @objc private func minusTapped() { step(-1) }
-    @objc private func plusTapped() { step(1) }
 }

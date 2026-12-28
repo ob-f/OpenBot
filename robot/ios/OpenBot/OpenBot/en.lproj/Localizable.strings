@@ -215,6 +215,7 @@
 
 /* Line Follower */
 "LineFollower" = "Line Follower";
+"lineFollowerRobotSpeed" = "Robot speed";
 "lineFollowerLineColour" = "Line colour";
 "lineFollowerLatency" = "Latency";
 "lineFollowerCoverage" = "Coverage";
@@ -223,22 +224,12 @@
 "lineFollowerRed" = "Red";
 "lineFollowerGreen" = "Green";
 "lineFollowerBlue" = "Blue";
-"lineFollowerShowMask" = "Show mask";
-"lineFollowerSensitivity" = "Sensitivity";
-"lineFollowerSteering" = "Steering";
-"lineFollowerResetDefaults" = "Reset to defaults";
-"lineFollowerDamping" = "Stability";
-"lineFollowerMaxCorrection" = "Sharpness";
-"lineFollowerMinSpeed" = "Backspin";
 "lineFollowerConnectFirst" = "Connect the robot first (Bluetooth)";
 "lineFollowerCameraNotReady" = "Wait for the camera picture";
 "lineFollowerStateIdle" = "Waiting for camera";
 "lineFollowerStateReady" = "Ready";
 "lineFollowerStateTracking" = "Following the line";
-"lineFollowerStateLineLost" = "Line lost";
-"lineFollowerStatePivoting" = "Turning to find line";
-"lineFollowerStateCorner" = "Turning at corner";
-"lineFollowerStateRecovering" = "Line found again";
+"lineFollowerStateSearching" = "Turning to find line";
 "lineFollowerStateStopped" = "Stopped";
 "lineFollowerStateError" = "Error";
 "lineFollowerReasonUser" = "Stopped by user";

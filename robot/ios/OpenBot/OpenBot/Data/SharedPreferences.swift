@@ -151,28 +151,20 @@ public class SharedPreferencesManager {
     }
 
     private let lineFollowerPreset = "LINE_FOLLOWER_PRESET"
-    private let lineFollowerSensitivity = "LINE_FOLLOWER_SENSITIVITY"
-    private let lineFollowerMinArea = "LINE_FOLLOWER_MIN_AREA"
-    private let lineFollowerRois = "LINE_FOLLOWER_ROIS"
-    private let lineFollowerSteering = "LINE_FOLLOWER_STEERING"
+    private let lineFollowerCustomRgb = "LINE_FOLLOWER_CUSTOM_RGB"
+    private let lineFollowerSpeed = "LINE_FOLLOWER_SPEED"
 
     func getLineFollowerSettings() -> LineFollowerSettings {
         let s = LineFollowerSettings()
         s.preset = ColorPreset.fromName(userDefaults.string(forKey: lineFollowerPreset))
-        // The custom colour is not kept, so Custom falls back to black.
-        if s.preset == .custom { s.preset = .black }
-        s.sensitivity = userDefaults.object(forKey: lineFollowerSensitivity) as? Int ?? s.sensitivity
-        s.minContourArea = userDefaults.object(forKey: lineFollowerMinArea) as? Int ?? s.minContourArea
-        s.roiFromCsv(userDefaults.string(forKey: lineFollowerRois))
-        s.steeringFromCsv(userDefaults.string(forKey: lineFollowerSteering))
+        s.customRgb = userDefaults.object(forKey: lineFollowerCustomRgb) as? Int ?? s.customRgb
+        s.setSpeedPct(userDefaults.object(forKey: lineFollowerSpeed) as? Int ?? s.speedPct)
         return s
     }
 
     func setLineFollowerSettings(_ s: LineFollowerSettings) {
         userDefaults.set(s.preset.rawValue, forKey: lineFollowerPreset)
-        userDefaults.set(s.sensitivity, forKey: lineFollowerSensitivity)
-        userDefaults.set(s.minContourArea, forKey: lineFollowerMinArea)
-        userDefaults.set(s.roiToCsv(), forKey: lineFollowerRois)
-        userDefaults.set(s.steeringToCsv(), forKey: lineFollowerSteering)
+        userDefaults.set(s.customRgb, forKey: lineFollowerCustomRgb)
+        userDefaults.set(s.speedPct, forKey: lineFollowerSpeed)
     }
 }

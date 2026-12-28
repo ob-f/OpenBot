@@ -6,17 +6,11 @@ final class HsvRangeTests: XCTestCase {
     func testNormalHueDoesNotWrap() {
         let range = HsvRange(hMin: 40, hMax: 85, sMin: 80, sMax: 255, vMin: 50, vMax: 255)
         XCTAssertFalse(range.wrapsHue)
-        XCTAssertEqual(range.lowerA(), [40, 80, 50])
-        XCTAssertEqual(range.upperA(), [85, 255, 255])
     }
 
-    func testRedHueWrapsIntoTwoRanges() {
+    func testRedHueWraps() {
         let range = HsvRange(hMin: 170, hMax: 10, sMin: 100, sMax: 255, vMin: 70, vMax: 255)
         XCTAssertTrue(range.wrapsHue)
-        XCTAssertEqual(range.lowerA(), [170, 100, 70])
-        XCTAssertEqual(range.upperA(), [179, 255, 255])
-        XCTAssertEqual(range.lowerB(), [0, 100, 70])
-        XCTAssertEqual(range.upperB(), [10, 255, 255])
     }
 
     func testRedHueContainsBothEnds() {
@@ -50,7 +44,7 @@ final class HsvRangeTests: XCTestCase {
                        HsvRange(hMin: 1, hMax: 2, sMin: 3, sMax: 4, vMin: 5, vMax: 6).hashValue)
     }
 
-    func testToHsvUsesOpenCvUnits() {
+    func testToHsvUsesRangeUnits() {
         XCTAssertEqual(HsvRange.toHsv(255, 0, 0), [0, 255, 255])
         XCTAssertEqual(HsvRange.toHsv(0, 255, 0), [60, 255, 255])
         XCTAssertEqual(HsvRange.toHsv(0, 0, 128), [120, 255, 128])
@@ -58,22 +52,17 @@ final class HsvRangeTests: XCTestCase {
     }
 
     func testFromRgbBlackAndWhiteMatchThePresets() {
-        XCTAssertEqual(ColorPreset.black.range, HsvRange.fromRgb(0, 0, 0, sensitivity: 50))
-        let white = HsvRange.fromRgb(255, 255, 255, sensitivity: 50)
+        XCTAssertEqual(ColorPreset.black.range, HsvRange.fromRgb(0, 0, 0))
+        let white = HsvRange.fromRgb(255, 255, 255)
         XCTAssertTrue(white.contains(100, 20, 230))
         XCTAssertFalse(white.contains(100, 20, 120))
     }
 
     func testFromRgbColourKeepsItsHue() {
-        let blue = HsvRange.fromRgb(0, 0, 255, sensitivity: 50)
+        let blue = HsvRange.fromRgb(0, 0, 255)
         XCTAssertTrue(blue.contains(120, 200, 200))
         XCTAssertFalse(blue.contains(60, 200, 200))
         // Red sits at hue 0, so its range wraps.
-        XCTAssertTrue(HsvRange.fromRgb(255, 0, 0, sensitivity: 50).wrapsHue)
-    }
-
-    func testFromRgbHigherSensitivityAcceptsMore() {
-        XCTAssertTrue(HsvRange.fromRgb(0, 0, 255, sensitivity: 100).contains(137, 200, 200))
-        XCTAssertFalse(HsvRange.fromRgb(0, 0, 255, sensitivity: 0).contains(137, 200, 200))
+        XCTAssertTrue(HsvRange.fromRgb(255, 0, 0).wrapsHue)
     }
 }

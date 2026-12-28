@@ -3,9 +3,10 @@ import XCTest
 
 final class LineFollowerSettingsTests: XCTestCase {
 
-    func testDefaultsAreBlackColour() {
+    func testDefaultsAreBlackColourAndHalfSpeed() {
         let s = LineFollowerSettings()
         XCTAssertEqual(ColorPreset.black.range, s.activeRange())
+        XCTAssertEqual(s.speedPct, 50)
     }
 
     func testCustomColourIsUsedOnlyWhenCustomIsPicked() {
@@ -14,15 +15,14 @@ final class LineFollowerSettingsTests: XCTestCase {
         XCTAssertEqual(s.blue, 255)
         XCTAssertEqual(ColorPreset.black.range, s.activeRange())
         s.preset = .custom
-        XCTAssertEqual(HsvRange.fromRgb(0, 0, 255, sensitivity: s.sensitivity), s.activeRange())
-        XCTAssertEqual(s.customRgb, s.copy().customRgb)
+        XCTAssertEqual(HsvRange.fromRgb(0, 0, 255), s.activeRange())
     }
 
-    func testCopyIsIndependent() {
+    func testSpeedStaysInRange() {
         let s = LineFollowerSettings()
-        let c = s.copy()
-        XCTAssertNotIdentical(s, c)
-        c.sensitivity = 90
-        XCTAssertEqual(LineFollowerSettings.defaultSensitivity, s.sensitivity)
+        s.setSpeedPct(0)
+        XCTAssertEqual(s.speedPct, LineFollowerSettings.minSpeedPct)
+        s.setSpeedPct(120)
+        XCTAssertEqual(s.speedPct, LineFollowerSettings.maxSpeedPct)
     }
 }

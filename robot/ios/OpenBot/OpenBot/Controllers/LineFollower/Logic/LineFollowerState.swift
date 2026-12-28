@@ -5,18 +5,12 @@ enum LineFollowerState {
     case idle
     case ready
     case tracking
-    case lineLost
-    case pivoting
-    case cornerTurn
-    case recovering
+    case searching
     case stopped
     case error
 
     var isRunning: Bool {
-        switch self {
-        case .tracking, .lineLost, .pivoting, .cornerTurn, .recovering: return true
-        default: return false
-        }
+        self == .tracking || self == .searching
     }
 
     /// Why the robot stopped.

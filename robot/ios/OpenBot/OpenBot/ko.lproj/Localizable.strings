@@ -215,6 +215,7 @@
 
 /* Line Follower */
 "LineFollower" = "라인 추종";
+"lineFollowerRobotSpeed" = "로봇 속도";
 "lineFollowerLineColour" = "선 색상";
 "lineFollowerLatency" = "지연";
 "lineFollowerCoverage" = "커버리지";
@@ -223,22 +224,12 @@
 "lineFollowerRed" = "빨강";
 "lineFollowerGreen" = "초록";
 "lineFollowerBlue" = "파랑";
-"lineFollowerShowMask" = "마스크 보기";
-"lineFollowerSensitivity" = "민감도";
-"lineFollowerSteering" = "조향";
-"lineFollowerResetDefaults" = "기본값으로 재설정";
-"lineFollowerDamping" = "안정성";
-"lineFollowerMaxCorrection" = "회전";
-"lineFollowerMinSpeed" = "후진 회전";
 "lineFollowerConnectFirst" = "먼저 로봇을 연결하세요 (Bluetooth)";
 "lineFollowerCameraNotReady" = "카메라 화면을 기다리세요";
 "lineFollowerStateIdle" = "카메라 대기 중";
 "lineFollowerStateReady" = "준비됨";
 "lineFollowerStateTracking" = "선을 따라가는 중";
-"lineFollowerStateLineLost" = "선을 놓침";
-"lineFollowerStatePivoting" = "선을 찾으려고 회전 중";
-"lineFollowerStateCorner" = "모서리에서 회전 중";
-"lineFollowerStateRecovering" = "선을 다시 찾음";
+"lineFollowerStateSearching" = "선을 찾으려고 회전 중";
 "lineFollowerStateStopped" = "정지됨";
 "lineFollowerStateError" = "오류";
 "lineFollowerReasonUser" = "사용자가 정지함";

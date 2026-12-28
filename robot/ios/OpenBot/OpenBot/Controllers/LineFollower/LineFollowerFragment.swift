@@ -1,17 +1,17 @@
 import AVFoundation
-import CoreMotion
 import UIKit
 
 /// Line Follower: follows a coloured line seen by the camera and drives the robot along it.
 class LineFollowerFragment: CameraController {
     private static let uiUpdateIntervalMs: Int64 = 500
-    private static let maskUpdateIntervalMs: Int64 = 200
     private static let watchdogInterval: TimeInterval = 0.1
     // Stop is sent again on this many watchdog ticks (0.3 s).
     private static let stopRepeatTicks = 3
+    // Slower than this for lowFpsStopMs stops the robot.
+    private static let minFps = 5.0
     private static let lowFpsStopMs: Int64 = 1000
-    // Calm speed on straights (about 60% motor power).
-    private static let baseSpeed = 0.3
+    // Faster frames are skipped to save battery.
+    private static let maxFps: Int64 = 20
     // Controller drive input above this takes over.
     private static let manualOverrideMin: Float = 0.05
     // Commands are real motor power: no Slow / Normal / Fast scaling.
@@ -23,21 +23,18 @@ class LineFollowerFragment: CameraController {
     private let gameController = GameController.shared
     private let webSocketMsgHandler = WebSocketMessageHandler()
     private let overlay = LineOverlayView()
-    private let maskPreview = UIImageView()
     private var panel: LineFollowerSettingsView!
     private var settings = LineFollowerSettings()
 
-    // Drive state: the controller, limiter and last command change under driveLock.
+    // State changes and motor commands run under driveLock.
     private let driveLock = NSLock()
-    private let controller = LineFollowerController(steering: LineSteering())
+    private let controller = LineFollowerController()
     private let limiter = MotorCommandLimiter()
-    private let stallBoost = StallBoost()
-    private var lastCommand = LineFollowerController.stop
+    // Motor power on a straight line, 0-1.
+    private var speed = 0.0
     // Watchdog ticks left that repeat the stop, in case a Bluetooth write was dropped.
     private var stopRepeats = 0
     private var lowFpsSinceMs: Int64 = 0
-    // Motor power limits of the connected robot type; default until the board answers.
-    private var robotProfile = MotorPower.defaultProfile
     // Main thread only.
     private var lastTypeRequestMs: Int64 = 0
 
@@ -46,17 +43,13 @@ class LineFollowerFragment: CameraController {
     private let streamQueue = DispatchQueue(label: "openbot.linefollower.streamqueue")
     private let pipeline = LineFramePipeline()
     private let timing = LineFollowerTiming()
-    private var lastMaskMs: Int64 = 0
     private var lastUiUpdateMs: Int64 = 0
 
     // Read from more than one thread, under stateLock.
     private let stateLock = NSLock()
     private var frameBusy = false
     private var processedMs: Int64 = 0
-    private var maskShown = false
 
-    private let phoneMotion = PhoneMotion()
-    private let motionManager = CMMotionManager()
     private var watchdog: Timer?
 
     // MARK: - Lifecycle
@@ -65,7 +58,7 @@ class LineFollowerFragment: CameraController {
         super.viewDidLoad()
         createCameraView()
         loadSettings()
-        setupOverlay()
+        view.addSubview(overlay)
         setupPanel()
         setupNavigationBarItem()
         observeNotifications()
@@ -74,10 +67,9 @@ class LineFollowerFragment: CameraController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        startMotionUpdates()
         panel.setBluetoothConnected(isBluetoothConnected)
         watchdog?.invalidate()
-        // Common mode: the safety checks keep running while the settings are scrolled.
+        // Common mode: the safety checks keep running while the colour list is scrolled.
         let timer = Timer(timeInterval: LineFollowerFragment.watchdogInterval, repeats: true) { [weak self] _ in
             self?.checkWatchdog()
         }
@@ -89,7 +81,6 @@ class LineFollowerFragment: CameraController {
     override func viewWillDisappear(_ animated: Bool) {
         watchdog?.invalidate()
         watchdog = nil
-        motionManager.stopDeviceMotionUpdates()
         stopOnLeave()
         super.viewWillDisappear(animated)
     }
@@ -115,9 +106,7 @@ class LineFollowerFragment: CameraController {
         super.viewDidLayoutSubviews()
         overlay.frame = view.bounds
         overlay.statusInsets = view.safeAreaInsets
-        // Left of the panel in landscape, where it covers the right side.
-        let freeWidth = view.bounds.width > view.bounds.height ? view.bounds.width - width : view.bounds.width
-        maskPreview.frame = CGRect(x: freeWidth - 168, y: view.safeAreaInsets.top + 8, width: 160, height: 90)
+        panel.bottomInset = view.safeAreaInsets.bottom
     }
 
     deinit {
@@ -128,28 +117,17 @@ class LineFollowerFragment: CameraController {
 
     private func loadSettings() {
         settings = preferencesManager.getLineFollowerSettings()
-        // No speed slider: speed follows the line ahead.
-        settings.baseSpeed = LineFollowerFragment.baseSpeed
         pushSettings()
-    }
-
-    private func setupOverlay() {
-        view.addSubview(overlay)
-        maskPreview.backgroundColor = .black
-        maskPreview.contentMode = .scaleAspectFit
-        maskPreview.isHidden = true
-        view.addSubview(maskPreview)
     }
 
     private func setupPanel() {
         panel = LineFollowerSettingsView(settings: settings)
         panel.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(panel)
-        // Same size and place as the Autopilot panel.
-        let bottom = panel.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: 5)
+        // Same width and place as the Autopilot panel, but only as high as its rows.
+        let bottom = panel.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         NSLayoutConstraint.activate([
             panel.widthAnchor.constraint(equalToConstant: width),
-            panel.heightAnchor.constraint(equalToConstant: width),
             panel.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
             bottom
         ])
@@ -159,9 +137,7 @@ class LineFollowerFragment: CameraController {
         panel.onStop = { [weak self] in self?.stopRobot(.user) }
         panel.onBluetooth = { [weak self] in self?.openBluetoothSettings() }
         panel.onCamera = { [weak self] in self?.switchCameraView() }
-        panel.onShowMask = { [weak self] shown in self?.showMask(shown) }
         panel.onCustomColour = { [weak self] in self?.showColourDialog() }
-        panel.onReset = { [weak self] in self?.resetAdvanced() }
     }
 
     private func setupNavigationBarItem() {
@@ -188,41 +164,12 @@ class LineFollowerFragment: CameraController {
     // MARK: - Settings
 
     private func pushSettings() {
-        settings.clampSteering()
-        let active = settings.copy()
-        pipeline.apply(active)
+        pipeline.apply(settings.activeRange())
         driveLock.lock()
-        controller.applySettings(active)
+        speed = Double(settings.speedPct) / 100
         driveLock.unlock()
         // Every change is kept at once; no Save button.
         preferencesManager.setLineFollowerSettings(settings)
-    }
-
-    // Also resets values with no control on screen.
-    private func resetAdvanced() {
-        let defaults = LineFollowerSettings()
-        settings.kAngle = defaults.kAngle
-        settings.kPos = defaults.kPos
-        settings.kD = defaults.kD
-        settings.baseSpeed = LineFollowerFragment.baseSpeed
-        settings.steeringGain = defaults.steeringGain
-        settings.maxCorrection = defaults.maxCorrection
-        settings.minSpeed = defaults.minSpeed
-        settings.maxSpeed = defaults.maxSpeed
-        settings.maxFps = defaults.maxFps
-        settings.minContourArea = defaults.minContourArea
-        settings.roiCentersPct = defaults.roiCentersPct
-        settings.roiHeightPct = defaults.roiHeightPct
-        settings.sensitivity = defaults.sensitivity
-        panel.refresh()
-        pushSettings()
-    }
-
-    private func showMask(_ shown: Bool) {
-        stateLock.lock()
-        maskShown = shown
-        stateLock.unlock()
-        maskPreview.isHidden = !shown
     }
 
     private func showColourDialog() {
@@ -240,19 +187,25 @@ class LineFollowerFragment: CameraController {
 
     private func startRobot() {
         if !isBluetoothConnected {
-            showMessage(Strings.lineFollowerConnectFirst)
+            showHint(Strings.lineFollowerConnectFirst)
             // Puts the Auto Mode switch back off.
             updateStateUi()
             return
         }
+        pipeline.requestReset()
         driveLock.lock()
         limiter.reset()
         limiter.setIntervalMs(MotorCommandLimiter.bluetoothIntervalMs)
         let started = controller.start()
         lowFpsSinceMs = 0
         driveLock.unlock()
-        if !started { showMessage(Strings.lineFollowerCameraNotReady) }
         updateStateUi()
+        if started {
+            // The open panel hides the line; Auto Mode stays in reach to stop.
+            panel.setCollapsed(true)
+        } else {
+            showHint(Strings.lineFollowerCameraNotReady)
+        }
     }
 
     // Override leaves the motors to the controller.
@@ -261,7 +214,6 @@ class LineFollowerFragment: CameraController {
         controller.stop(reason)
         if reason != .manualOverride { sendStop() }
         driveLock.unlock()
-        if reason == .user { pipeline.requestTrackerReset() }
         updateStateUi()
     }
 
@@ -272,7 +224,7 @@ class LineFollowerFragment: CameraController {
     }
 
     private func checkWatchdog() {
-        updateRobotProfile()
+        updateRobotType()
         driveLock.lock()
         let stopped = controller.check(nowMs: LineFollowerFragment.nowMs(), lastFrameMs: lastProcessedMs, connected: isBluetoothConnected)
         if stopped {
@@ -287,15 +239,11 @@ class LineFollowerFragment: CameraController {
 
     // MARK: - Motors
 
-    // Main thread (Bluetooth replies arrive there). The type is only known once the board
-    // answers its `f` request, so ask again until it does, like Android's MotorDriver.
-    private func updateRobotProfile() {
+    // The type is only known once the board answers its `f` request, so ask again until it does.
+    private func updateRobotType() {
         guard isBluetoothConnected else { return }
-        if let type = MotorPower.robotType(fromInfo: bluetooth.robotInfo) {
-            let profile = MotorPower.forRobot(type)
-            driveLock.lock()
-            robotProfile = profile
-            driveLock.unlock()
+        if let type = LineFollowerController.robotType(fromInfo: bluetooth.robotInfo) {
+            controller.setCarSteering(type == "RC_CAR")
             return
         }
         let now = LineFollowerFragment.nowMs()
@@ -307,11 +255,9 @@ class LineFollowerFragment: CameraController {
     // Caller holds driveLock.
     private func sendStop() {
         limiter.reset()
-        stallBoost.reset()
         // Same path as drive commands; the robot only accepts write-without-response.
         bluetooth.sendData(payload: "c0,0\n")
         stopRepeats = LineFollowerFragment.stopRepeatTicks
-        lastCommand = LineFollowerController.stop
     }
 
     // Caller holds driveLock.
@@ -364,11 +310,10 @@ class LineFollowerFragment: CameraController {
         }
         // Frames that arrive while one is processed are dropped.
         if !beginFrame() { return }
-        let sensorMs = CMSampleBufferGetPresentationTimeStamp(sampleBuffer).seconds * 1000
         // The camera in use, not the saved choice: without a front camera the back one is used.
         let front = (connection.inputPorts.first?.input as? AVCaptureDeviceInput)?.device.position == .front
         processingQueue.async { [weak self] in
-            self?.processFrame(pixelBuffer, sensorMs: sensorMs, front: front)
+            self?.processFrame(pixelBuffer, front: front)
             self?.endFrame()
         }
     }
@@ -387,116 +332,77 @@ class LineFollowerFragment: CameraController {
         stateLock.unlock()
     }
 
-    private func processFrame(_ pixelBuffer: CVPixelBuffer, sensorMs: Double, front: Bool) {
+    private func processFrame(_ pixelBuffer: CVPixelBuffer, front: Bool) {
         let start = LineFollowerFragment.nowMs()
-        // Skip frames above the max rate to save battery.
-        let minIntervalMs = Int64(1000 / max(1, pipeline.maxFps) - 3)
-        if start - lastProcessedMs < minIntervalMs { return }
-        let wantMask = isMaskShown && start - lastMaskMs >= LineFollowerFragment.maskUpdateIntervalMs
-        if wantMask { lastMaskMs = start }
-        let tilt = phoneMotion.tiltDeg(frontCamera: front)
-        guard let frame = pipeline.process(pixelBuffer, tiltDeg: tilt, nowMs: start, includeMask: wantMask) else { return }
+        if start - lastProcessedMs < 1000 / LineFollowerFragment.maxFps - 3 { return }
+        guard let frame = pipeline.process(pixelBuffer) else { return }
+        timing.recordFrame(startMs: start, doneMs: LineFollowerFragment.nowMs())
         controller.onCameraReady()
-        drive(frame, nowMs: start, cameraDelayMs: Double(start) - sensorMs)
+        drive(frame.position, nowMs: start)
         lastProcessedMs = start
-        publish(frame, startMs: start, front: front)
+        // After the motor command, so drawing never delays the robot.
+        publish(frame, path: pipeline.path(of: frame), front: front)
     }
 
     // MARK: - Drive loop
 
-    private func drive(_ frame: LineFramePipeline.Frame, nowMs: Int64, cameraDelayMs: Double) {
-        let fps = timing.fps > 0 ? timing.fps : SpeedLimiter.minScaleFps
-        let scale = SpeedLimiter.scale(fps: fps, latencyMs: timing.latencyMs)
+    private func drive(_ position: Double, nowMs: Int64) {
+        let tooSlow = timing.fps > 0 && timing.fps < LineFollowerFragment.minFps
         driveLock.lock()
         let before = controller.state
-        checkLowFps(running: before.isRunning, scale: scale, nowMs: nowMs)
-        // Driving but the picture did not move: add power.
-        let driving = before.isRunning && !LineFollowerFragment.isStill(lastCommand)
-        let boost = stallBoost.update(driving: driving, motion: frame.motion, nowMs: nowMs)
-        controller.setHeading(phoneMotion.headingDeg)
-        let next = controller.onFrame(frame.result, speedScale: scale, nowMs: nowMs)
+        checkLowFps(tooSlow: before.isRunning && tooSlow, nowMs: nowMs)
+        let command = controller.onFrame(position: position, speed: tooSlow ? 0 : speed, nowMs: nowMs)
         let after = controller.state
-        sendDrive(next, before: before, after: after, boost: boost, nowMs: nowMs, cameraDelayMs: cameraDelayMs)
-        driveLock.unlock()
-        if before != after { DispatchQueue.main.async { [weak self] in self?.updateStateUi() } }
-    }
-
-    // Caller holds driveLock.
-    private func checkLowFps(running: Bool, scale: Double, nowMs: Int64) {
-        if running && scale == 0 {
-            if lowFpsSinceMs == 0 {
-                lowFpsSinceMs = nowMs
-            } else if nowMs - lowFpsSinceMs >= LineFollowerFragment.lowFpsStopMs {
-                controller.stop(.lowFps)
-            }
-        } else {
-            lowFpsSinceMs = 0
-        }
-    }
-
-    // Caller holds driveLock.
-    private func sendDrive(_ next: Control, before: LineFollowerState, after: LineFollowerState, boost: Double, nowMs: Int64, cameraDelayMs: Double) {
-        // Lift weak commands so wheels turn; spins use fixed power.
-        let spinning = controller.isSpinning
-        let extra = spinning ? max(boost, MotorPower.spinRamp(controller.spinMs(nowMs: nowMs), profile: robotProfile)) : boost
-        let command = MotorPower.compensate(next, multiplier: Int(LineFollowerFragment.motorScale), boost: extra, spin: spinning,
-                                            profile: robotProfile)
-        // Spinning moves the line far; drop old positions.
-        if (after == .pivoting || after == .cornerTurn) && before != after { pipeline.requestTrackerReset() }
         if after.isRunning {
             if limiter.shouldSend(left: command.getLeft(), right: command.getRight(), nowMs: nowMs) {
                 sendMotor(command)
-                lastCommand = command
-                timing.recordLatency(cameraDelayMs: cameraDelayMs, processingMs: Double(LineFollowerFragment.nowMs() - nowMs))
             }
         } else if before.isRunning {
             sendStop()
         }
+        driveLock.unlock()
+        if before != after { updateStateUi() }
     }
 
-    private static func isStill(_ control: Control) -> Bool {
-        control.getLeft() == 0 && control.getRight() == 0
+    // Caller holds driveLock.
+    private func checkLowFps(tooSlow: Bool, nowMs: Int64) {
+        if !tooSlow {
+            lowFpsSinceMs = 0
+        } else if lowFpsSinceMs == 0 {
+            lowFpsSinceMs = nowMs
+        } else if nowMs - lowFpsSinceMs >= LineFollowerFragment.lowFpsStopMs {
+            controller.stop(.lowFps)
+        }
     }
 
     // MARK: - Screen updates
 
-    private func publish(_ frame: LineFramePipeline.Frame, startMs: Int64, front: Bool) {
-        timing.recordFrame(startMs: startMs)
-        let statusLine = infoText(frame: frame)
+    private func publish(_ frame: LineFramePipeline.Frame, path: [CGPoint], front: Bool) {
+        let info = infoTexts(frame)
         DispatchQueue.main.async { [weak self] in
             guard let self = self, self.isViewLoaded else { return }
-            if let mask = frame.mask { self.maskPreview.image = mask }
-            self.updateOverlay(frame, front: front)
-            if let info = statusLine { self.showInfo(info) }
+            self.updateOverlay(frame, path: path, front: front)
+            if let info = info { self.panel.setInfo(info) }
         }
     }
 
-    // Timing, signal and wheel command text, at most every 500 ms.
-    private func infoText(frame: LineFramePipeline.Frame) -> (speed: String, resolution: String, latency: String, coverage: String)? {
+    // At most every 500 ms, so the numbers can be read.
+    private func infoTexts(_ frame: LineFramePipeline.Frame) -> LineFollowerSettingsView.Info? {
         let now = LineFollowerFragment.nowMs()
         if now - lastUiUpdateMs < LineFollowerFragment.uiUpdateIntervalMs { return nil }
         lastUiUpdateMs = now
-        return (String(format: "%.0f fps", timing.fps),
-                "\(frame.width)x\(frame.height)",
-                String(format: "%.0f ms", timing.latencyMs),
-                String(format: "%.0f%%", frame.coverage * 100))
+        return LineFollowerSettingsView.Info(speed: String(format: "%.0f fps", timing.fps),
+                                             coverage: String(format: "%.0f%%", frame.coverage * 100),
+                                             latency: String(format: "%.0f ms", timing.latencyMs),
+                                             resolution: "\(frame.width)x\(frame.height)")
     }
 
-    private func showInfo(_ info: (speed: String, resolution: String, latency: String, coverage: String)) {
-        panel.setTiming(speed: info.speed, resolution: info.resolution)
-        panel.setSignal(latency: info.latency, coverage: info.coverage)
-    }
-
-    private func updateOverlay(_ frame: LineFramePipeline.Frame, front: Bool) {
+    private func updateOverlay(_ frame: LineFramePipeline.Frame, path: [CGPoint], front: Bool) {
         let state = controller.state
-        var status = stateText(state)
-        if frame.result.detected {
-            status += String(format: "  %+.0f%%  %+.0f°  %.1f", frame.result.positionPct, frame.result.angleDeg, frame.result.confidence)
-        }
         let mapper = PreviewMapper(viewWidth: Int(overlay.bounds.width), viewHeight: Int(overlay.bounds.height),
                                    imageWidth: frame.width, imageHeight: frame.height, fitStart: false, mirrored: front, fill: true)
-        overlay.update(result: frame.result, mapper: mapper, imageWidth: frame.width, roiTop: frame.roiTop,
-                       roiBottom: frame.roiBottom, status: status, statusColor: LineFollowerFragment.stateColor(state))
+        overlay.update(path: path, mapper: mapper, imageWidth: frame.width, imageHeight: frame.height,
+                       status: stateText(state), statusColor: LineFollowerFragment.stateColor(state))
     }
 
     private func updateStateUi() {
@@ -520,10 +426,7 @@ class LineFollowerFragment: CameraController {
         switch state {
         case .ready: return Strings.lineFollowerStateReady
         case .tracking: return Strings.lineFollowerStateTracking
-        case .lineLost: return Strings.lineFollowerStateLineLost
-        case .pivoting: return Strings.lineFollowerStatePivoting
-        case .cornerTurn: return Strings.lineFollowerStateCorner
-        case .recovering: return Strings.lineFollowerStateRecovering
+        case .searching: return Strings.lineFollowerStateSearching
         case .stopped: return Strings.lineFollowerStateStopped
         case .error: return Strings.lineFollowerStateError
         case .idle: return Strings.lineFollowerStateIdle
@@ -546,14 +449,13 @@ class LineFollowerFragment: CameraController {
     private static func stateColor(_ state: LineFollowerState) -> UIColor {
         switch state {
         case .tracking: return UIColor(red: 46.0 / 255, green: 125.0 / 255, blue: 50.0 / 255, alpha: 200.0 / 255)
-        case .recovering, .lineLost, .pivoting, .cornerTurn:
-            return UIColor(red: 239.0 / 255, green: 108.0 / 255, blue: 0, alpha: 200.0 / 255)
+        case .searching: return UIColor(red: 239.0 / 255, green: 108.0 / 255, blue: 0, alpha: 200.0 / 255)
         case .error: return UIColor(red: 198.0 / 255, green: 40.0 / 255, blue: 40.0 / 255, alpha: 200.0 / 255)
         default: return UIColor(red: 69.0 / 255, green: 90.0 / 255, blue: 100.0 / 255, alpha: 200.0 / 255)
         }
     }
 
-    private func showMessage(_ text: String) {
+    private func showHint(_ text: String) {
         let label = ToastLabel()
         label.text = text
         label.textColor = .white
@@ -572,21 +474,6 @@ class LineFollowerFragment: CameraController {
             label.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, constant: -32)
         ])
         UIView.animate(withDuration: 0.3, delay: 2, options: [], animations: { label.alpha = 0 }) { _ in label.removeFromSuperview() }
-    }
-
-    // MARK: - Phone motion
-
-    // Gravity and gyro for the camera tilt and the robot heading.
-    private func startMotionUpdates() {
-        guard motionManager.isDeviceMotionAvailable, !motionManager.isDeviceMotionActive else { return }
-        motionManager.deviceMotionUpdateInterval = 0.02
-        motionManager.startDeviceMotionUpdates(to: OperationQueue()) { [phoneMotion] motion, _ in
-            guard let motion = motion else { return }
-            // Core Motion gravity points down; PhoneMotion expects the Android sensor, which points up.
-            phoneMotion.onGravity(Float(-motion.gravity.x), Float(-motion.gravity.y), Float(-motion.gravity.z))
-            phoneMotion.onGyro(Float(motion.rotationRate.x), Float(motion.rotationRate.y), Float(motion.rotationRate.z),
-                               timestampNs: Int64(motion.timestamp * 1e9))
-        }
     }
 
     // MARK: - Controller app
@@ -659,12 +546,6 @@ class LineFollowerFragment: CameraController {
             processedMs = newValue
             stateLock.unlock()
         }
-    }
-
-    private var isMaskShown: Bool {
-        stateLock.lock()
-        defer { stateLock.unlock() }
-        return maskShown
     }
 
     private static func nowMs() -> Int64 {

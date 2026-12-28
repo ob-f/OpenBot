@@ -1,17 +1,15 @@
 import UIKit
 
-/// Draws ROIs, image centre, the followed line (start to end), corner and status.
+/// Draws the band, the picture centre, the line found (start to end) and the status.
 final class LineOverlayView: UIView {
     private static let pad: CGFloat = 6
     private static let radius: CGFloat = 6
     private static let font = UIFont.systemFont(ofSize: 14)
-    private static let cornerColor = UIColor(red: 1, green: 140.0 / 255.0, blue: 0, alpha: 1)
 
-    private var result: LineTrackingResult?
+    private var path: [CGPoint] = []
     private var mapper: PreviewMapper?
-    private var roiTop: [Int] = []
-    private var roiBottom: [Int] = []
     private var imageWidth = 0
+    private var imageHeight = 0
     private var status = ""
     private var statusColor = UIColor.gray
     /// Keeps the status clear of the navigation bar and notch.
@@ -28,14 +26,13 @@ final class LineOverlayView: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    /// Call on the main thread.
-    func update(result: LineTrackingResult, mapper: PreviewMapper?, imageWidth: Int, roiTop: [Int], roiBottom: [Int],
+    /// Call on the main thread; path is in image pixels, empty without a line.
+    func update(path: [CGPoint], mapper: PreviewMapper, imageWidth: Int, imageHeight: Int,
                 status: String, statusColor: UIColor) {
-        self.result = result
+        self.path = path
         self.mapper = mapper
         self.imageWidth = imageWidth
-        self.roiTop = roiTop
-        self.roiBottom = roiBottom
+        self.imageHeight = imageHeight
         self.status = status
         self.statusColor = statusColor
         setNeedsDisplay()
@@ -43,84 +40,62 @@ final class LineOverlayView: UIView {
 
     override func draw(_ rect: CGRect) {
         guard let context = UIGraphicsGetCurrentContext() else { return }
-        if let mapper = mapper, !roiTop.isEmpty {
-            drawRois(context, mapper)
-            drawCentre(context, mapper)
-            drawLine(context, mapper)
+        if let mapper = mapper {
+            drawBand(context, mapper)
+            drawPath(mapper)
         }
         drawStatus()
     }
 
-    private func point(_ mapper: PreviewMapper, _ x: Float, _ y: Float) -> CGPoint {
-        let p = mapper.imageToView(x, y)
+    private func point(_ mapper: PreviewMapper, _ x: CGFloat, _ y: CGFloat) -> CGPoint {
+        let p = mapper.imageToView(Float(x), Float(y))
         return CGPoint(x: CGFloat(p.x), y: CGFloat(p.y))
     }
 
-    private func drawRois(_ context: CGContext, _ mapper: PreviewMapper) {
+    private func drawBand(_ context: CGContext, _ mapper: PreviewMapper) {
+        let last = CGFloat(imageWidth - 1)
+        let a = point(mapper, 0, CGFloat(LineDetector.bandTop(imageHeight)))
+        let b = point(mapper, last, CGFloat(LineDetector.bandBottom(imageHeight)))
+        let centre = point(mapper, last / 2, 0).x
         context.setLineWidth(1.5)
         context.setStrokeColor(UIColor(white: 1, alpha: 200.0 / 255.0).cgColor)
-        for i in 0..<roiTop.count {
-            let a = point(mapper, 0, Float(roiTop[i]))
-            let b = point(mapper, Float(imageWidth - 1), Float(roiBottom[i]))
-            context.stroke(CGRect(x: min(a.x, b.x), y: a.y, width: abs(b.x - a.x), height: b.y - a.y))
-        }
-    }
-
-    private func drawCentre(_ context: CGContext, _ mapper: PreviewMapper) {
-        let centre = Float(imageWidth - 1) / 2
-        let top = point(mapper, centre, Float(roiTop[roiTop.count - 1]))
-        let bottom = point(mapper, centre, Float(roiBottom[0]))
-        context.setLineWidth(1.5)
+        context.stroke(CGRect(x: min(a.x, b.x), y: a.y, width: abs(b.x - a.x), height: b.y - a.y))
         context.setStrokeColor(UIColor.yellow.cgColor)
         context.setLineDash(phase: 0, lengths: [8, 6])
-        context.move(to: top)
-        context.addLine(to: bottom)
+        context.move(to: CGPoint(x: centre, y: a.y))
+        context.addLine(to: CGPoint(x: centre, y: b.y))
         context.strokePath()
         context.setLineDash(phase: 0, lengths: [])
     }
 
-    private func drawLine(_ context: CGContext, _ mapper: PreviewMapper) {
-        guard let result = result, result.detected else { return }
-        let path = UIBezierPath()
-        var started = false
+    // The robot steers by the big dot; small dots are the path, a ring marks its end.
+    private func drawPath(_ mapper: PreviewMapper) {
+        let points = path.map { point(mapper, $0.x, $0.y) }
+        guard let start = points.first, let end = points.last else { return }
         UIColor.green.setFill()
-        for i in 0..<result.centroidX.count where result.roiFound[i] {
-            let p = point(mapper, result.centroidX[i], result.centroidY[i])
-            dot(p, LineOverlayView.radius)
-            if started { path.addLine(to: p) } else { path.move(to: p) }
-            started = true
-        }
-        // The line goes on to its end point (ring); a corner shows as an orange dot.
-        if started && !result.endX.isNaN {
-            drawEnd(path, result, mapper)
-        }
         UIColor.green.setStroke()
-        path.lineWidth = 3
-        path.stroke()
-    }
-
-    private func drawEnd(_ path: UIBezierPath, _ result: LineTrackingResult, _ mapper: PreviewMapper) {
-        var corner: CGPoint?
-        if result.hasCorner {
-            let c = point(mapper, result.cornerX, result.cornerY)
-            path.addLine(to: c)
-            corner = c
+        let line = UIBezierPath()
+        line.lineWidth = 3
+        line.move(to: start)
+        for p in points.dropFirst() {
+            line.addLine(to: p)
+            dot(p, LineOverlayView.radius / 2)
         }
-        let end = point(mapper, result.endX, result.endY)
-        path.addLine(to: end)
-        let ring = UIBezierPath(ovalIn: CGRect(x: end.x - LineOverlayView.radius, y: end.y - LineOverlayView.radius,
-                                               width: LineOverlayView.radius * 2, height: LineOverlayView.radius * 2))
-        ring.lineWidth = 3
-        UIColor.green.setStroke()
-        ring.stroke()
-        if let corner = corner {
-            LineOverlayView.cornerColor.setFill()
-            dot(corner, LineOverlayView.radius * 1.3)
+        line.stroke()
+        dot(start, LineOverlayView.radius)
+        if points.count > 1 {
+            let ring = circle(end, LineOverlayView.radius)
+            ring.lineWidth = 3
+            ring.stroke()
         }
     }
 
     private func dot(_ center: CGPoint, _ radius: CGFloat) {
-        UIBezierPath(ovalIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)).fill()
+        circle(center, radius).fill()
+    }
+
+    private func circle(_ center: CGPoint, _ radius: CGFloat) -> UIBezierPath {
+        UIBezierPath(ovalIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
     }
 
     private func drawStatus() {
