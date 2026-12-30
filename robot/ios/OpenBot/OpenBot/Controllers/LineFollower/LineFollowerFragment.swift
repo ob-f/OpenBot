@@ -11,7 +11,7 @@ class LineFollowerFragment: CameraController {
     private static let minFps = 5.0
     private static let lowFpsStopMs: Int64 = 1000
     // Faster frames are skipped to save battery.
-    private static let maxFps: Int64 = 20
+    private static let maxFps: Int64 = 30
     // Controller drive input above this takes over.
     private static let manualOverrideMin: Float = 0.05
     // Commands are real motor power: no Slow / Normal / Fast scaling.
@@ -35,8 +35,8 @@ class LineFollowerFragment: CameraController {
     private let driveLock = NSLock()
     private let controller = LineFollowerController()
     private let limiter = MotorCommandLimiter()
-    // Motor power on a straight line, 0-1.
-    private var speed = 0.0
+    // Forward speed of this run, as a share of full power.
+    private var runSpeed = 0.0
     // Watchdog ticks left that repeat the stop, in case a Bluetooth write was dropped.
     private var stopRepeats = 0
     private var lowFpsSinceMs: Int64 = 0
@@ -71,6 +71,12 @@ class LineFollowerFragment: CameraController {
         updateStateUi()
     }
 
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        gameController.resetControl = false
+        gameController.allowDrive = { [weak self] control in self?.allowManualDrive(control) ?? true }
+    }
+
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         panel.setBluetoothConnected(isBluetoothConnected)
@@ -88,6 +94,9 @@ class LineFollowerFragment: CameraController {
         watchdog?.invalidate()
         watchdog = nil
         stopOnLeave()
+        gameController.resetControl = true
+        gameController.allowDrive = nil
+        gameController.modesLocked = false
         super.viewWillDisappear(animated)
     }
 
@@ -201,9 +210,6 @@ class LineFollowerFragment: CameraController {
 
     private func pushSettings() {
         pipeline.apply(settings.activeRange())
-        driveLock.lock()
-        speed = Double(settings.speedPct) / 100
-        driveLock.unlock()
         // Every change is kept at once; no Save button.
         preferencesManager.setLineFollowerSettings(settings)
     }
@@ -213,7 +219,7 @@ class LineFollowerFragment: CameraController {
             guard let self = self else { return }
             self.settings.setCustomRgb(red, green, blue)
             self.settings.preset = .custom
-            self.panel.refresh()
+            self.panel.refreshColour()
             self.pushSettings()
         }
         present(dialog, animated: true)
@@ -281,12 +287,14 @@ class LineFollowerFragment: CameraController {
         pipeline.requestReset()
         driveLock.lock()
         limiter.reset()
-        limiter.setIntervalMs(MotorCommandLimiter.bluetoothIntervalMs)
         let started = controller.start()
         lowFpsSinceMs = 0
+        if started { runSpeed = Double(gameController.selectedSpeedMode.rawValue / LineFollowerFragment.motorScale) }
         driveLock.unlock()
         updateStateUi()
         if started {
+            // So the first stick command after the run is never skipped as a repeat.
+            gameController.vehicleControl = Control()
             // The open panel hides the line; Auto Mode stays in reach to stop.
             panel.setCollapsed(true)
         } else {
@@ -343,6 +351,7 @@ class LineFollowerFragment: CameraController {
         limiter.reset()
         // Same path as drive commands; the robot only accepts write-without-response.
         bluetooth.sendData(payload: "c0,0\n")
+        showMotorValues(0, 0)
         stopRepeats = LineFollowerFragment.stopRepeatTicks
     }
 
@@ -351,7 +360,14 @@ class LineFollowerFragment: CameraController {
         let left = Int((max(-1, min(1, control.getLeft())) * LineFollowerFragment.motorScale).rounded())
         let right = Int((max(-1, min(1, control.getRight())) * LineFollowerFragment.motorScale).rounded())
         bluetooth.sendData(payload: "c\(left),\(right)\n")
+        showMotorValues(left, right)
         stopRepeats = 0
+    }
+
+    private func showMotorValues(_ left: Int, _ right: Int) {
+        DispatchQueue.main.async {
+            NotificationCenter.default.post(name: .updateSpeedLabel, object: "\(left),\(right)")
+        }
     }
 
     // MARK: - Camera frames
@@ -437,7 +453,7 @@ class LineFollowerFragment: CameraController {
         driveLock.lock()
         let before = controller.state
         checkLowFps(tooSlow: before.isRunning && tooSlow, nowMs: nowMs)
-        let command = controller.onFrame(position: position, speed: tooSlow ? 0 : speed, nowMs: nowMs)
+        let command = controller.onFrame(position: position, speed: tooSlow ? 0 : runSpeed, nowMs: nowMs)
         let after = controller.state
         if after.isRunning {
             if limiter.shouldSend(left: command.getLeft(), right: command.getRight(), nowMs: nowMs) {
@@ -494,7 +510,10 @@ class LineFollowerFragment: CameraController {
     private func updateStateUi() {
         DispatchQueue.main.async { [weak self] in
             guard let self = self, self.isViewLoaded else { return }
-            self.panel.setRunning(self.controller.state.isRunning)
+            let running = self.controller.state.isRunning
+            self.panel.setRunning(running)
+            // Not after leaving the screen.
+            self.gameController.modesLocked = running && self.watchdog != nil
         }
     }
 
@@ -562,22 +581,27 @@ class LineFollowerFragment: CameraController {
         UIView.animate(withDuration: 0.3, delay: seconds, options: [], animations: { label.alpha = 0 }) { _ in label.removeFromSuperview() }
     }
 
-    // MARK: - Controller app
+    // MARK: - Controller
 
-    /// Drive commands from the controller app; moving the sticks while the robot follows takes over.
+    // Moving the sticks while the robot follows takes over; other commands are dropped. Main thread.
+    private func allowManualDrive(_ control: Control) -> Bool {
+        if !controller.state.isRunning { return true }
+        let most = max(abs(control.getLeft()), abs(control.getRight()))
+        if most <= LineFollowerFragment.manualOverrideMin { return false }
+        stopRobot(.manualOverride)
+        return true
+    }
+
+    /// Drive commands from the controller app.
     @objc private func updateDataFromControllerApp(_ notification: Notification) {
         if gameController.selectedControlMode == ControlMode.GAMEPAD { return }
         guard let command = notification.object as? String else { return }
         let right = Float(Double(command.slice(from: "r:", to: ", ") ?? "0.0") ?? 0.0)
         let left = Float(Double(command.slice(from: "l:", to: "}}") ?? "0.0") ?? 0.0)
-        let moving = abs(left) > LineFollowerFragment.manualOverrideMin || abs(right) > LineFollowerFragment.manualOverrideMin
+        let control = Control(left: left, right: right)
         DispatchQueue.main.async { [weak self] in
-            guard let self = self else { return }
-            if self.controller.state.isRunning {
-                if !moving { return }
-                self.stopRobot(.manualOverride)
-            }
-            self.gameController.sendControlFromPhoneController(control: Control(left: left, right: right))
+            guard let self = self, self.allowManualDrive(control) else { return }
+            self.gameController.sendControlFromPhoneController(control: control)
         }
     }
 

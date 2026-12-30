@@ -215,7 +215,6 @@
 
 /* Line Follower */
 "LineFollower" = "Suiveur de ligne";
-"lineFollowerRobotSpeed" = "Vitesse du robot";
 "lineFollowerLineColour" = "Couleur de ligne";
 "lineFollowerCalibrate" = "Calibrer";
 "lineFollowerCalibrateTapLine" = "1/2 : Touchez la ligne";

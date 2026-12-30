@@ -4,6 +4,7 @@ import XCTest
 final class LineFollowerControllerTests: XCTestCase {
     private let lost = Double.nan
     private let speed = 0.5
+    private let turn = LineFollowerController.turnPower
     private let controller = LineFollowerController()
 
     private func start() {
@@ -37,12 +38,25 @@ final class LineFollowerControllerTests: XCTestCase {
         assertWheels(speed, speed, frame(0, 0))
     }
 
-    func testInnerWheelSlowsThenRunsBackwards() {
+    func testOffCentreLineSlowsAndTurns() {
         start()
-        assertWheels(speed, speed * 0.76, steady(0.2, 0))
-        assertWheels(speed * 0.76, speed, steady(-0.2, 100))
-        assertWheels(speed, -speed, steady(1, 200))
-        assertWheels(-speed, speed, steady(-1, 300))
+        assertWheels(speed / 2 + turn / 2, speed / 2 - turn / 2, steady(0.5, 0))
+        assertWheels(speed / 2 - turn / 2, speed / 2 + turn / 2, steady(-0.5, 100))
+    }
+
+    func testLineAtTheEdgeTurnsOnTheSpotWithTheSamePowerAtEverySpeed() {
+        for speed in [128 / 255.0, 192 / 255.0, 1] {
+            start()
+            _ = controller.onFrame(position: 1, speed: speed, nowMs: 0)
+            assertWheels(turn, -turn, controller.onFrame(position: 1, speed: speed, nowMs: 50))
+            controller.stop(.user)
+        }
+    }
+
+    func testZeroSpeedNeverTurns() {
+        start()
+        assertWheels(0, 0, controller.onFrame(position: 1, speed: 0, nowMs: 0))
+        assertWheels(0, 0, controller.onFrame(position: lost, speed: 0, nowMs: 50))
     }
 
     func testCarSteeringNeverStopsTheInnerWheel() {
@@ -72,8 +86,8 @@ final class LineFollowerControllerTests: XCTestCase {
         let c = frame(lost, 50)
         XCTAssertEqual(controller.state, .searching)
         // On the spot, also after a while.
-        assertWheels(-speed, speed, c)
-        assertWheels(-speed, speed, frame(lost, 2000))
+        assertWheels(-turn, turn, c)
+        assertWheels(-turn, turn, frame(lost, 2000))
         assertWheels(speed, speed, frame(0, 2050))
         XCTAssertEqual(controller.state, .tracking)
     }

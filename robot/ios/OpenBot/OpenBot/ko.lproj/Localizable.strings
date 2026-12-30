@@ -215,7 +215,6 @@
 
 /* Line Follower */
 "LineFollower" = "라인 추종";
-"lineFollowerRobotSpeed" = "로봇 속도";
 "lineFollowerLineColour" = "선 색상";
 "lineFollowerCalibrate" = "보정";
 "lineFollowerCalibrateTapLine" = "1/2: 선을 탭하세요";

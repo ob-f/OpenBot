@@ -65,7 +65,6 @@ struct Strings {
     static var dynamicSpeed: String { L10n.string("dynamicSpeed") }
 
     // Line Follower
-    static var lineFollowerRobotSpeed: String { L10n.string("lineFollowerRobotSpeed") }
     static var lineFollowerLineColour: String { L10n.string("lineFollowerLineColour") }
     static var lineFollowerCalibrate: String { L10n.string("lineFollowerCalibrate") }
     static var lineFollowerCalibrateTapLine: String { L10n.string("lineFollowerCalibrateTapLine") }

@@ -6,6 +6,8 @@ final class LineFollowerController {
 
     /// Steers for where the line will be after this many seconds, so the robot does not swing.
     static let dampingS = 0.15
+    /// Power to turn on the spot, as a share of full power.
+    static let turnPower = 165 / 255.0
     /// Slowest inner wheel of a robot that steers like a car, as a share of the speed.
     static let carInnerShare = 0.1
     /// Line at least this far off centre counts as being on that side.
@@ -89,7 +91,7 @@ final class LineFollowerController {
         }
     }
 
-    /// Motor command for one frame; position is -1 to 1 or NaN, speed is 0-1.
+    /// Motor command for one frame; position is -1 to 1 or NaN, speed is a share of full power.
     func onFrame(position: Double, speed: Double, nowMs: Int64) -> Control {
         locked {
             if !currentState.isRunning { return LineFollowerController.stop }
@@ -158,14 +160,18 @@ final class LineFollowerController {
         }
     }
 
-    // The outer wheel keeps the speed. The inner wheel slows down, then runs backwards: a slow wheel
-    // would only be pulled along by the others and the robot would hardly turn.
+    // Slows down as the line moves off centre; the turning power is the same at every speed.
     private func steer(_ position: Double, _ speed: Double) -> Control {
+        if speed <= 0 { return LineFollowerController.stop }
         let off = abs(position)
-        let share = 1 - off - off * off
-        let inner = speed * (carSteering ? max(LineFollowerController.carInnerShare, 1 - off) : share)
-        return position > 0
-            ? Control(left: Float(speed), right: Float(inner))
-            : Control(left: Float(inner), right: Float(speed))
+        if carSteering {
+            let inner = speed * max(LineFollowerController.carInnerShare, 1 - off)
+            return position > 0
+                ? Control(left: Float(speed), right: Float(inner))
+                : Control(left: Float(inner), right: Float(speed))
+        }
+        let forward = speed * (1 - off)
+        let turn = LineFollowerController.turnPower * position
+        return Control(left: Float(forward + turn), right: Float(forward - turn))
     }
 }

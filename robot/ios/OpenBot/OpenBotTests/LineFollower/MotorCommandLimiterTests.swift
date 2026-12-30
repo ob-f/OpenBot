@@ -9,15 +9,13 @@ final class MotorCommandLimiterTests: XCTestCase {
 
     func testDriveCommandsAreRateLimited() {
         let l = MotorCommandLimiter()
-        l.setIntervalMs(60)
         XCTAssertTrue(l.shouldSend(left: 0.5, right: 0.5, nowMs: 0))
-        XCTAssertFalse(l.shouldSend(left: 0.6, right: 0.4, nowMs: 30))
-        XCTAssertTrue(l.shouldSend(left: 0.6, right: 0.4, nowMs: 60))
+        XCTAssertFalse(l.shouldSend(left: 0.6, right: 0.4, nowMs: MotorCommandLimiter.intervalMs - 1))
+        XCTAssertTrue(l.shouldSend(left: 0.6, right: 0.4, nowMs: MotorCommandLimiter.intervalMs))
     }
 
     func testStopIsSentAtOnce() {
         let l = MotorCommandLimiter()
-        l.setIntervalMs(60)
         _ = l.shouldSend(left: 0.5, right: 0.5, nowMs: 0)
         XCTAssertTrue(l.shouldSend(left: 0, right: 0, nowMs: 5))
     }
@@ -31,9 +29,12 @@ final class MotorCommandLimiterTests: XCTestCase {
 
     func testResetSendsNextCommandAtOnce() {
         let l = MotorCommandLimiter()
-        l.setIntervalMs(60)
         _ = l.shouldSend(left: 0.5, right: 0.5, nowMs: 0)
         l.reset()
         XCTAssertTrue(l.shouldSend(left: 0.5, right: 0.5, nowMs: 10))
+    }
+
+    func testEveryPictureIsSentAt30Fps() {
+        XCTAssertLessThan(MotorCommandLimiter.intervalMs, 1000 / 30)
     }
 }

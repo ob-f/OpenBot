@@ -152,7 +152,6 @@ public class SharedPreferencesManager {
 
     private let lineFollowerPreset = "LINE_FOLLOWER_PRESET"
     private let lineFollowerCustomRgb = "LINE_FOLLOWER_CUSTOM_RGB"
-    private let lineFollowerSpeed = "LINE_FOLLOWER_SPEED"
     // One per colour, followed by its name.
     private let lineFollowerCalibration = "LINE_FOLLOWER_CALIBRATION_"
 
@@ -160,7 +159,6 @@ public class SharedPreferencesManager {
         let s = LineFollowerSettings()
         s.preset = ColorPreset.fromName(userDefaults.string(forKey: lineFollowerPreset))
         s.customRgb = userDefaults.object(forKey: lineFollowerCustomRgb) as? Int ?? s.customRgb
-        s.setSpeedPct(userDefaults.object(forKey: lineFollowerSpeed) as? Int ?? s.speedPct)
         for preset in ColorPreset.allCases {
             s.calibrated[preset] = HsvRange.fromText(userDefaults.string(forKey: lineFollowerCalibration + preset.rawValue))
         }
@@ -170,7 +168,6 @@ public class SharedPreferencesManager {
     func setLineFollowerSettings(_ s: LineFollowerSettings) {
         userDefaults.set(s.preset.rawValue, forKey: lineFollowerPreset)
         userDefaults.set(s.customRgb, forKey: lineFollowerCustomRgb)
-        userDefaults.set(s.speedPct, forKey: lineFollowerSpeed)
         for preset in ColorPreset.allCases {
             // Nil removes it.
             userDefaults.set(s.calibrated[preset]?.toText(), forKey: lineFollowerCalibration + preset.rawValue)

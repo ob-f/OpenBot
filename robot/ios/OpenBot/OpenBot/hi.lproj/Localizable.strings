@@ -215,7 +215,6 @@
 
 /* Line Follower */
 "LineFollower" = "लाइन फॉलोअर";
-"lineFollowerRobotSpeed" = "रोबोट की गति";
 "lineFollowerLineColour" = "लाइन का रंग";
 "lineFollowerCalibrate" = "कैलिब्रेट";
 "lineFollowerCalibrateTapLine" = "1/2: लाइन पर टैप करें";

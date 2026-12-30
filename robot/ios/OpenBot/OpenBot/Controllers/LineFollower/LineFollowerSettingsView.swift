@@ -44,11 +44,13 @@ final class LineFollowerSettingsView: UIView {
     private let colourBar = UIView()
     private let colourList = DropDown()
     private let calibrateButton = UIButton(type: .system)
+    private let vehicleControl = VehicleControl()
     private let speedValue = LineFollowerSettingsView.makeLabel()
     private let coverageValue = LineFollowerSettingsView.makeLabel(alignment: .right)
     private let latencyValue = LineFollowerSettingsView.makeLabel()
     private let resolutionValue = LineFollowerSettingsView.makeLabel(alignment: .right)
-    private let robotSpeedValue = LineFollowerSettingsView.makeLabel(alignment: .center)
+    // Left and right motor command.
+    private let motorValues = LineFollowerSettingsView.makeLabel()
 
     init(settings: LineFollowerSettings) {
         self.settings = settings
@@ -65,7 +67,12 @@ final class LineFollowerSettingsView: UIView {
         }
         layoutContent(bar: bar, header: header)
         buildContent()
-        refresh()
+        refreshColour()
+        NotificationCenter.default.addObserver(self, selector: #selector(updateMotorValues), name: .updateSpeedLabel, object: nil)
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
     }
 
     required init?(coder: NSCoder) {
@@ -82,6 +89,7 @@ final class LineFollowerSettingsView: UIView {
         cameraButton.alpha = running ? 0.4 : 1
         calibrateButton.isEnabled = !running
         calibrateButton.alpha = running ? 0.4 : 1
+        vehicleControl.setLocked(running)
     }
 
     func setBluetoothConnected(_ connected: Bool) {
@@ -93,12 +101,6 @@ final class LineFollowerSettingsView: UIView {
         coverageValue.text = info.coverage
         latencyValue.text = info.latency
         resolutionValue.text = info.resolution
-    }
-
-    /// Shows the current settings again, after they were changed from outside.
-    func refresh() {
-        robotSpeedValue.text = "\(settings.speedPct)%"
-        refreshColour()
     }
 
     // MARK: - Swipe
@@ -183,11 +185,33 @@ final class LineFollowerSettingsView: UIView {
 
     private func buildContent() {
         speedValue.text = "*** fps"
-        stack.addArrangedSubview(makeSpeedRow())
         stack.addArrangedSubview(makeColourRow())
         stack.addArrangedSubview(makeInfoRow(Strings.speed, speedValue, Strings.lineFollowerCoverage, coverageValue))
         stack.addArrangedSubview(makeInfoRow(Strings.lineFollowerLatency, latencyValue,
                                              Strings.lineFollowerResolution, resolutionValue))
+        stack.addArrangedSubview(makeVehicleRow())
+    }
+
+    // Controller, drive mode and speed buttons, like on the other robot screens.
+    private func makeVehicleRow() -> UIView {
+        let row = UIView()
+        motorValues.text = "---,---"
+        motorValues.font = .systemFont(ofSize: 13.5)
+        for view in [vehicleControl, motorValues] {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            row.addSubview(view)
+        }
+        NSLayoutConstraint.activate([
+            vehicleControl.topAnchor.constraint(equalTo: row.topAnchor, constant: 8),
+            vehicleControl.bottomAnchor.constraint(equalTo: row.bottomAnchor),
+            // As wide as the panel, so wider than this row.
+            vehicleControl.centerXAnchor.constraint(equalTo: row.centerXAnchor),
+            motorValues.leadingAnchor.constraint(equalTo: row.leadingAnchor, constant: 8),
+            // The buttons start 110 left of the middle.
+            motorValues.trailingAnchor.constraint(equalTo: row.centerXAnchor, constant: -114),
+            motorValues.centerYAnchor.constraint(equalTo: vehicleControl.topAnchor, constant: 30)
+        ])
+        return row
     }
 
     private func makeRow(_ views: [UIView]) -> UIStackView {
@@ -206,23 +230,6 @@ final class LineFollowerSettingsView: UIView {
         value.widthAnchor.constraint(equalTo: name.widthAnchor).isActive = true
         right.widthAnchor.constraint(equalTo: name.widthAnchor, multiplier: 2).isActive = true
         return row
-    }
-
-    private func makeSpeedRow() -> UIStackView {
-        let minus = makeStepButton(Images.minus, "-", #selector(minusTapped))
-        let plus = makeStepButton(Images.plus, "+", #selector(plusTapped))
-        robotSpeedValue.widthAnchor.constraint(equalToConstant: 56).isActive = true
-        return makeRow([LineFollowerSettingsView.makeName(Strings.lineFollowerRobotSpeed), minus, robotSpeedValue, plus])
-    }
-
-    private func makeStepButton(_ image: UIImage?, _ label: String, _ action: Selector) -> UIButton {
-        let button = UIButton(type: .system)
-        button.setImage(image, for: .normal)
-        button.tintColor = Colors.border
-        button.accessibilityLabel = Strings.lineFollowerRobotSpeed + " " + label
-        button.addTarget(self, action: action, for: .touchUpInside)
-        button.widthAnchor.constraint(equalToConstant: 48).isActive = true
-        return button
     }
 
     private func makeInfoRow(_ name: String, _ value: UILabel, _ rightName: String, _ rightValue: UILabel) -> UIStackView {
@@ -261,7 +268,8 @@ final class LineFollowerSettingsView: UIView {
 
     // MARK: - Colour
 
-    private func refreshColour() {
+    /// Shows the chosen colour, also after it was changed from outside.
+    func refreshColour() {
         var configuration = UIButton.Configuration.plain()
         configuration.title = LineFollowerSettingsView.name(of: settings.preset)
         configuration.baseForegroundColor = Colors.border
@@ -339,13 +347,9 @@ final class LineFollowerSettingsView: UIView {
     @objc private func bluetoothTapped() { onBluetooth?() }
     @objc private func cameraTapped() { onCamera?() }
     @objc private func calibrateTapped() { onCalibrate?() }
-    @objc private func minusTapped() { changeSpeed(-LineFollowerSettings.speedStepPct) }
-    @objc private func plusTapped() { changeSpeed(LineFollowerSettings.speedStepPct) }
 
-    private func changeSpeed(_ stepPct: Int) {
-        settings.setSpeedPct(settings.speedPct + stepPct)
-        refresh()
-        onChange?()
+    @objc private func updateMotorValues(_ notification: Notification) {
+        motorValues.text = notification.object as? String
     }
 
     @objc private func autoChanged(_ sender: UISwitch) {

@@ -215,7 +215,6 @@
 
 /* Line Follower */
 "LineFollower" = "循线行驶";
-"lineFollowerRobotSpeed" = "机器人速度";
 "lineFollowerLineColour" = "线条颜色";
 "lineFollowerCalibrate" = "校准";
 "lineFollowerCalibrateTapLine" = "1/2：点按线条";

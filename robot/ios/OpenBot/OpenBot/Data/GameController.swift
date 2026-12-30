@@ -23,6 +23,10 @@ class GameController: GCPhysicalInputProfile {
     var indicatorData: String = ""
     var indicator = "i0,0\n"
     var resetControl: Bool = true
+    /// Keeps the speed and drive mode as they are, during a line follower run.
+    var modesLocked: Bool = false
+    /// Asked before a gamepad drive command is sent; false drops it.
+    var allowDrive: ((Control) -> Bool)?
     
     /// Initialization routine
     override init() {
@@ -248,6 +252,9 @@ class GameController: GCPhysicalInputProfile {
         if selectedControlMode == ControlMode.PHONE {
             return
         }
+        if let allowDrive = allowDrive, !allowDrive(control) {
+            return
+        }
         if (control.getRight() != vehicleControl.getRight() || control.getLeft() != vehicleControl.getLeft()) {
             let left = Int((control.getLeft() * selectedSpeedMode.rawValue).rounded())
             let right = Int((control.getRight() * selectedSpeedMode.rawValue).rounded())
@@ -326,6 +333,7 @@ class GameController: GCPhysicalInputProfile {
 
     /// function to increase speed mode and notify UI on main thread
     func increaseSpeedMode(){
+        if modesLocked { return }
         switch selectedSpeedMode {
         case .SLOW:
             selectedSpeedMode = .NORMAL;
@@ -343,6 +351,7 @@ class GameController: GCPhysicalInputProfile {
 
     /// function to decrease speed mode and notify UI on main thread
     func decreaseSpeedMode(){
+        if modesLocked { return }
         switch selectedSpeedMode {
         case .SLOW:
             return;

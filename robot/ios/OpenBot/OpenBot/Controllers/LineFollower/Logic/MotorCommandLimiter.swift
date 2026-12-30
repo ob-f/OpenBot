@@ -2,22 +2,17 @@ import Foundation
 
 /// Rate-limits commands: stops go at once, others every interval.
 final class MotorCommandLimiter {
-    static let usbIntervalMs: Int64 = 40
-    static let bluetoothIntervalMs: Int64 = 60
+    // Shorter than one picture at 30 fps, so no command is skipped.
+    static let intervalMs: Int64 = 25
     /// A command is re-sent after this long so it never goes stale.
     static let repeatMs: Int64 = 250
 
     private static let same: Float = 0.01
 
-    private var intervalMs = MotorCommandLimiter.usbIntervalMs
     private var lastSentMs = Int64.min / 2
     private var lastLeft: Float = 0
     private var lastRight: Float = 0
     private var sentAny = false
-
-    func setIntervalMs(_ intervalMs: Int64) {
-        self.intervalMs = Swift.max(0, intervalMs)
-    }
 
     /// True when this command should be sent now.
     func shouldSend(left: Float, right: Float, nowMs: Int64) -> Bool {
@@ -27,7 +22,7 @@ final class MotorCommandLimiter {
         let send: Bool
         if isStop {
             send = changed || nowMs - lastSentMs >= MotorCommandLimiter.repeatMs
-        } else if nowMs - lastSentMs < intervalMs {
+        } else if nowMs - lastSentMs < MotorCommandLimiter.intervalMs {
             send = false
         } else {
             send = changed || nowMs - lastSentMs >= MotorCommandLimiter.repeatMs

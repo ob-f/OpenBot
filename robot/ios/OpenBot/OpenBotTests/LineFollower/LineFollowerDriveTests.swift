@@ -3,7 +3,8 @@ import XCTest
 
 /// Simulated drives over corners of many angles, on both sides and at several speeds.
 final class LineFollowerDriveTests: XCTestCase {
-    private let speeds = [0.3, 0.5, 0.8]
+    // Slow, Normal and Fast.
+    private let speeds = [128 / 255.0, 192 / 255.0, 1]
     private let angles = [0.0, 30, 60, 90, 105]
 
     private func assertFollows(_ robot: TrackSimulator, _ cornerDeg: Double, _ speed: Double, line: UInt = #line) {
@@ -47,14 +48,16 @@ final class LineFollowerDriveTests: XCTestCase {
         // Motors that always turn, and motors that need half power like the 520.
         for deadPower in [0, 0.48] {
             for angle in [-90.0, -60, -30, 30, 60, 90] {
-                let robot = TrackSimulator()
-                robot.turnPhone()
-                robot.tape = 0.04
-                robot.deadPower = deadPower
-                robot.drag = 0.85
-                robot.slip = 1.5
-                robot.delayFrames = 4
-                assertFollows(robot, angle, 0.6)
+                for speed in speeds {
+                    let robot = TrackSimulator()
+                    robot.turnPhone()
+                    robot.tape = 0.04
+                    robot.deadPower = deadPower
+                    robot.drag = 0.85
+                    robot.slip = 1.5
+                    robot.delayFrames = 4
+                    assertFollows(robot, angle, speed)
+                }
             }
         }
     }
