@@ -217,6 +217,11 @@
 "LineFollower" = "Linien-​Folger";
 "lineFollowerRobotSpeed" = "Roboter-Tempo";
 "lineFollowerLineColour" = "Linienfarbe";
+"lineFollowerCalibrate" = "Kalibrieren";
+"lineFollowerCalibrateTapLine" = "1/2: Tippe auf die Linie";
+"lineFollowerCalibrateTapFloor" = "2/2: Tippe auf den Boden";
+"lineFollowerCalibrateTooAlike" = "Linie und Boden sind zu ähnlich. Tippe erneut auf die Linie.";
+"lineFollowerCalibrateDone" = "Gespeichert. Der grüne Pfad sollte der Linie folgen.";
 "lineFollowerLatency" = "Latenz";
 "lineFollowerCoverage" = "Abdeckung";
 "lineFollowerResolution" = "Auflösung";

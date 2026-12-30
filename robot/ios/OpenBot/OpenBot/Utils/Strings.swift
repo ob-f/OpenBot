@@ -67,6 +67,11 @@ struct Strings {
     // Line Follower
     static var lineFollowerRobotSpeed: String { L10n.string("lineFollowerRobotSpeed") }
     static var lineFollowerLineColour: String { L10n.string("lineFollowerLineColour") }
+    static var lineFollowerCalibrate: String { L10n.string("lineFollowerCalibrate") }
+    static var lineFollowerCalibrateTapLine: String { L10n.string("lineFollowerCalibrateTapLine") }
+    static var lineFollowerCalibrateTapFloor: String { L10n.string("lineFollowerCalibrateTapFloor") }
+    static var lineFollowerCalibrateTooAlike: String { L10n.string("lineFollowerCalibrateTooAlike") }
+    static var lineFollowerCalibrateDone: String { L10n.string("lineFollowerCalibrateDone") }
     static var lineFollowerLatency: String { L10n.string("lineFollowerLatency") }
     static var lineFollowerCoverage: String { L10n.string("lineFollowerCoverage") }
     static var lineFollowerResolution: String { L10n.string("lineFollowerResolution") }

@@ -20,6 +20,8 @@ final class LineFramePipeline {
     private var pendingRange: HsvRange?
     private var resetRequested = false
 
+    // Held while the picture changes, as colour(atX:y:) reads it from another thread.
+    private let frameLock = NSLock()
     private let detector = LineDetector()
     private var scaled: [UInt8] = []
     private var width = 0
@@ -40,7 +42,10 @@ final class LineFramePipeline {
     }
 
     func process(_ pixelBuffer: CVPixelBuffer) -> Frame? {
-        guard scale(pixelBuffer) else { return nil }
+        frameLock.lock()
+        let scaledOk = scale(pixelBuffer)
+        frameLock.unlock()
+        if !scaledOk { return nil }
         takePending()
         let position = scaled.withUnsafeBufferPointer {
             detector.findLine($0.baseAddress!, width: width, height: height)
@@ -53,6 +58,31 @@ final class LineFramePipeline {
         scaled.withUnsafeBufferPointer {
             detector.findPath($0.baseAddress!, width: frame.width, height: frame.height, position: frame.position)
         }
+    }
+
+    /// Average 0xRRGGBB of the 5x5 pixels around a point; nil outside the picture. Any thread.
+    func colour(atX x: Int, y: Int) -> Int? {
+        frameLock.lock()
+        defer { frameLock.unlock() }
+        if x < 0 || y < 0 || x >= width || y >= height { return nil }
+        return LineFramePipeline.average(scaled, width: width, height: height, x: x, y: y)
+    }
+
+    static func average(_ bgra: [UInt8], width: Int, height: Int, x: Int, y: Int) -> Int {
+        var r = 0
+        var g = 0
+        var b = 0
+        var count = 0
+        for row in max(0, y - 2)...min(height - 1, y + 2) {
+            for column in max(0, x - 2)...min(width - 1, x + 2) {
+                let i = (row * width + column) * 4
+                b += Int(bgra[i])
+                g += Int(bgra[i + 1])
+                r += Int(bgra[i + 2])
+                count += 1
+            }
+        }
+        return (r / count) << 16 | (g / count) << 8 | b / count
     }
 
     // Takes the picture down to the analysis size.

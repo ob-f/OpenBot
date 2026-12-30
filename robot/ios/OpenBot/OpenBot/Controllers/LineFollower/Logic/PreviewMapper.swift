@@ -26,4 +26,10 @@ final class PreviewMapper {
         let x = mirrored ? Float(imageWidth - 1) - imageX : imageX
         return (x * scale + offsetX, imageY * scale + offsetY)
     }
+
+    /// Returns the image pixels for a point on the preview; may be outside the image.
+    func viewToImage(_ viewX: Float, _ viewY: Float) -> (x: Float, y: Float) {
+        let x = (viewX - offsetX) / scale
+        return (mirrored ? Float(imageWidth - 1) - x : x, (viewY - offsetY) / scale)
+    }
 }

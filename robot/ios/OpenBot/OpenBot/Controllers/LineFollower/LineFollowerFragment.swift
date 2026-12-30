@@ -23,8 +23,13 @@ class LineFollowerFragment: CameraController {
     private let gameController = GameController.shared
     private let webSocketMsgHandler = WebSocketMessageHandler()
     private let overlay = LineOverlayView()
+    private let calibrationCard = LineCalibrationCard()
     private var panel: LineFollowerSettingsView!
     private var settings = LineFollowerSettings()
+    // Main thread only.
+    private var calibrating = false
+    // Colour of the line tapped while calibrating; nil until then.
+    private var lineSample: Int?
 
     // State changes and motor commands run under driveLock.
     private let driveLock = NSLock()
@@ -60,6 +65,7 @@ class LineFollowerFragment: CameraController {
         loadSettings()
         view.addSubview(overlay)
         setupPanel()
+        setupCalibrationCard()
         setupNavigationBarItem()
         observeNotifications()
         updateStateUi()
@@ -87,6 +93,7 @@ class LineFollowerFragment: CameraController {
 
     // Like Android onPause: leaving the screen or the app always stops the motors.
     private func stopOnLeave() {
+        stopCalibration()
         if controller.state.isRunning {
             stopRobot(.paused)
         } else {
@@ -104,6 +111,8 @@ class LineFollowerFragment: CameraController {
     // Full-screen picture like the other screens; the panel floats over it.
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        // The mark would be at the wrong place after a rotation.
+        if overlay.frame != view.bounds { overlay.showTapMark(nil) }
         overlay.frame = view.bounds
         overlay.statusInsets = view.safeAreaInsets
         panel.bottomInset = view.safeAreaInsets.bottom
@@ -132,12 +141,39 @@ class LineFollowerFragment: CameraController {
             bottom
         ])
         panel.bottomConstraint = bottom
-        panel.onChange = { [weak self] in self?.pushSettings() }
+        panel.onChange = { [weak self] in
+            self?.stopCalibration()
+            self?.pushSettings()
+        }
         panel.onStart = { [weak self] in self?.startRobot() }
         panel.onStop = { [weak self] in self?.stopRobot(.user) }
         panel.onBluetooth = { [weak self] in self?.openBluetoothSettings() }
-        panel.onCamera = { [weak self] in self?.switchCameraView() }
-        panel.onCustomColour = { [weak self] in self?.showColourDialog() }
+        panel.onCamera = { [weak self] in
+            // Both samples must come from the same camera.
+            self?.stopCalibration()
+            self?.switchCameraView()
+        }
+        panel.onCustomColour = { [weak self] in
+            self?.stopCalibration()
+            self?.showColourDialog()
+        }
+        panel.onCalibrate = { [weak self] in self?.startCalibration() }
+    }
+
+    private func setupCalibrationCard() {
+        calibrationCard.isHidden = true
+        calibrationCard.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(calibrationCard)
+        let safe = view.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            calibrationCard.topAnchor.constraint(equalTo: safe.topAnchor, constant: 12),
+            calibrationCard.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: 12),
+            calibrationCard.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -12)
+        ])
+        calibrationCard.onCancel = { [weak self] in
+            self?.stopCalibration()
+            self?.panel.setCollapsed(false)
+        }
     }
 
     private func setupNavigationBarItem() {
@@ -183,9 +219,59 @@ class LineFollowerFragment: CameraController {
         present(dialog, animated: true)
     }
 
+    // MARK: - Calibration
+
+    // The user taps the line, then the floor.
+    private func startCalibration() {
+        if controller.state == .idle {
+            showHint(Strings.lineFollowerCameraNotReady)
+            return
+        }
+        calibrating = true
+        askForLine(Strings.lineFollowerCalibrateTapLine)
+        overlay.onTap = { [weak self] place in self?.calibrationTapped(place) }
+        panel.setCollapsed(true)
+    }
+
+    private func askForLine(_ text: String) {
+        lineSample = nil
+        overlay.showTapMark(nil)
+        calibrationCard.show(text)
+    }
+
+    private func stopCalibration() {
+        if !calibrating { return }
+        calibrating = false
+        overlay.onTap = nil
+        overlay.showTapMark(nil)
+        calibrationCard.isHidden = true
+    }
+
+    private func calibrationTapped(_ place: CGPoint) {
+        // Nil beside the picture.
+        guard let point = overlay.imagePoint(at: place),
+              let sample = pipeline.colour(atX: point.x, y: point.y) else { return }
+        guard let line = lineSample else {
+            lineSample = sample
+            overlay.showTapMark(place)
+            calibrationCard.show(Strings.lineFollowerCalibrateTapFloor)
+            return
+        }
+        guard let range = LineCalibration.between(line: line, floor: sample) else {
+            askForLine(Strings.lineFollowerCalibrateTooAlike)
+            return
+        }
+        settings.calibrated[settings.preset] = range
+        pushSettings()
+        // The panel stays down, so the user sees the result.
+        stopCalibration()
+        showHint(Strings.lineFollowerCalibrateDone, seconds: 3.5)
+    }
+
     // MARK: - Start and stop
 
     private func startRobot() {
+        stopCalibration()
         if !isBluetoothConnected {
             showHint(Strings.lineFollowerConnectFirst)
             // Puts the Auto Mode switch back off.
@@ -402,7 +488,7 @@ class LineFollowerFragment: CameraController {
         let mapper = PreviewMapper(viewWidth: Int(overlay.bounds.width), viewHeight: Int(overlay.bounds.height),
                                    imageWidth: frame.width, imageHeight: frame.height, fitStart: false, mirrored: front, fill: true)
         overlay.update(path: path, mapper: mapper, imageWidth: frame.width, imageHeight: frame.height,
-                       status: stateText(state), statusColor: LineFollowerFragment.stateColor(state))
+                       status: calibrating ? "" : stateText(state), statusColor: LineFollowerFragment.stateColor(state))
     }
 
     private func updateStateUi() {
@@ -455,7 +541,7 @@ class LineFollowerFragment: CameraController {
         }
     }
 
-    private func showHint(_ text: String) {
+    private func showHint(_ text: String, seconds: TimeInterval = 2) {
         let label = ToastLabel()
         label.text = text
         label.textColor = .white
@@ -473,7 +559,7 @@ class LineFollowerFragment: CameraController {
             label.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 56),
             label.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, constant: -32)
         ])
-        UIView.animate(withDuration: 0.3, delay: 2, options: [], animations: { label.alpha = 0 }) { _ in label.removeFromSuperview() }
+        UIView.animate(withDuration: 0.3, delay: seconds, options: [], animations: { label.alpha = 0 }) { _ in label.removeFromSuperview() }
     }
 
     // MARK: - Controller app

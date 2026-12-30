@@ -217,6 +217,11 @@
 "LineFollower" = "라인 추종";
 "lineFollowerRobotSpeed" = "로봇 속도";
 "lineFollowerLineColour" = "선 색상";
+"lineFollowerCalibrate" = "보정";
+"lineFollowerCalibrateTapLine" = "1/2: 선을 탭하세요";
+"lineFollowerCalibrateTapFloor" = "2/2: 바닥을 탭하세요";
+"lineFollowerCalibrateTooAlike" = "선과 바닥이 너무 비슷합니다. 선을 다시 탭하세요.";
+"lineFollowerCalibrateDone" = "저장했습니다. 초록색 경로가 선을 따라가야 합니다.";
 "lineFollowerLatency" = "지연";
 "lineFollowerCoverage" = "커버리지";
 "lineFollowerResolution" = "해상도";

@@ -40,4 +40,12 @@ final class PreviewMapperTests: XCTestCase {
         XCTAssertEqual(p.x, 10, accuracy: 0.01)
         XCTAssertEqual(p.y, 20, accuracy: 0.01)
     }
+
+    func testViewToImageUndoesImageToView() {
+        let m = PreviewMapper(viewWidth: 390, viewHeight: 844, imageWidth: 180, imageHeight: 320, fitStart: false, mirrored: true, fill: true)
+        let view = m.imageToView(40, 70)
+        let p = m.viewToImage(view.x, view.y)
+        XCTAssertEqual(p.x, 40, accuracy: 0.01)
+        XCTAssertEqual(p.y, 70, accuracy: 0.01)
+    }
 }

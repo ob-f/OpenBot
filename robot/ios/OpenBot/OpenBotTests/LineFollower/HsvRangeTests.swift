@@ -65,4 +65,15 @@ final class HsvRangeTests: XCTestCase {
         // Red sits at hue 0, so its range wraps.
         XCTAssertTrue(HsvRange.fromRgb(255, 0, 0).wrapsHue)
     }
+
+    func testTextKeepsTheRange() {
+        let range = HsvRange(hMin: 170, hMax: 10, sMin: 100, sMax: 255, vMin: 70, vMax: 255)
+        XCTAssertEqual(range, HsvRange.fromText(range.toText()))
+    }
+
+    func testBrokenTextGivesNoRange() {
+        XCTAssertNil(HsvRange.fromText(nil))
+        XCTAssertNil(HsvRange.fromText("1,2,3"))
+        XCTAssertNil(HsvRange.fromText("1,2,3,4,5,x"))
+    }
 }

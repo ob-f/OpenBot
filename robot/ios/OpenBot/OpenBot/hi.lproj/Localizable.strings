@@ -217,6 +217,11 @@
 "LineFollower" = "लाइन फॉलोअर";
 "lineFollowerRobotSpeed" = "रोबोट की गति";
 "lineFollowerLineColour" = "लाइन का रंग";
+"lineFollowerCalibrate" = "कैलिब्रेट";
+"lineFollowerCalibrateTapLine" = "1/2: लाइन पर टैप करें";
+"lineFollowerCalibrateTapFloor" = "2/2: फ़र्श पर टैप करें";
+"lineFollowerCalibrateTooAlike" = "लाइन और फ़र्श बहुत मिलते-जुलते हैं। लाइन पर फिर टैप करें।";
+"lineFollowerCalibrateDone" = "सेव हो गया। हरा रास्ता लाइन पर चलना चाहिए।";
 "lineFollowerLatency" = "विलंबता";
 "lineFollowerCoverage" = "कवरेज";
 "lineFollowerResolution" = "रिज़ॉल्यूशन";

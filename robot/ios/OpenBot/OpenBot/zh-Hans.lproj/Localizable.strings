@@ -217,6 +217,11 @@
 "LineFollower" = "循线行驶";
 "lineFollowerRobotSpeed" = "机器人速度";
 "lineFollowerLineColour" = "线条颜色";
+"lineFollowerCalibrate" = "校准";
+"lineFollowerCalibrateTapLine" = "1/2：点按线条";
+"lineFollowerCalibrateTapFloor" = "2/2：点按地面";
+"lineFollowerCalibrateTooAlike" = "线条和地面太相似，请重新点按线条。";
+"lineFollowerCalibrateDone" = "已保存。绿色路径应沿着线条。";
 "lineFollowerLatency" = "延迟";
 "lineFollowerCoverage" = "覆盖率";
 "lineFollowerResolution" = "分辨率";

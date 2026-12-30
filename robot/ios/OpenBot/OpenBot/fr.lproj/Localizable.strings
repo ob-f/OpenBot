@@ -217,6 +217,11 @@
 "LineFollower" = "Suiveur de ligne";
 "lineFollowerRobotSpeed" = "Vitesse du robot";
 "lineFollowerLineColour" = "Couleur de ligne";
+"lineFollowerCalibrate" = "Calibrer";
+"lineFollowerCalibrateTapLine" = "1/2 : Touchez la ligne";
+"lineFollowerCalibrateTapFloor" = "2/2 : Touchez le sol";
+"lineFollowerCalibrateTooAlike" = "La ligne et le sol se ressemblent trop. Touchez à nouveau la ligne.";
+"lineFollowerCalibrateDone" = "Enregistré. Le tracé vert doit suivre la ligne.";
 "lineFollowerLatency" = "Latence";
 "lineFollowerCoverage" = "Couverture";
 "lineFollowerResolution" = "Résolution";

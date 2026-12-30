@@ -16,15 +16,20 @@ final class LineFollowerSettings {
         speedPct = max(LineFollowerSettings.minSpeedPct, min(LineFollowerSettings.maxSpeedPct, pct))
     }
 
+    /// Calibrated ranges; they replace the default range of their colour.
+    var calibrated: [ColorPreset: HsvRange] = [:]
+
     func activeRange() -> HsvRange {
-        preset.range ?? HsvRange.fromRgb(red, green, blue)
+        calibrated[preset] ?? preset.range ?? HsvRange.fromRgb(red, green, blue)
     }
 
     var red: Int { (customRgb >> 16) & 0xFF }
     var green: Int { (customRgb >> 8) & 0xFF }
     var blue: Int { customRgb & 0xFF }
 
+    /// Also forgets the calibration of the earlier custom colour.
     func setCustomRgb(_ r: Int, _ g: Int, _ b: Int) {
+        calibrated[.custom] = nil
         customRgb = (clampByte(r) << 16) | (clampByte(g) << 8) | clampByte(b)
     }
 

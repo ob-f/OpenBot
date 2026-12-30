@@ -12,6 +12,12 @@ final class LineOverlayView: UIView {
     private var imageHeight = 0
     private var status = ""
     private var statusColor = UIColor.gray
+    // Place of the last tap; nil without one.
+    private var tapMark: CGPoint?
+    /// Gets the place of a tap; nil stops listening.
+    var onTap: ((CGPoint) -> Void)? {
+        didSet { isUserInteractionEnabled = onTap != nil }
+    }
     /// Keeps the status clear of the navigation bar and notch.
     var statusInsets = UIEdgeInsets.zero
 
@@ -20,6 +26,7 @@ final class LineOverlayView: UIView {
         backgroundColor = .clear
         isOpaque = false
         isUserInteractionEnabled = false
+        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
     }
 
     required init?(coder: NSCoder) {
@@ -38,6 +45,22 @@ final class LineOverlayView: UIView {
         setNeedsDisplay()
     }
 
+    /// Marks a tapped place; nil removes the mark.
+    func showTapMark(_ place: CGPoint?) {
+        tapMark = place
+        setNeedsDisplay()
+    }
+
+    /// Image pixels under a point of this view; nil before the first picture.
+    func imagePoint(at place: CGPoint) -> (x: Int, y: Int)? {
+        guard let p = mapper?.viewToImage(Float(place.x), Float(place.y)) else { return nil }
+        return (Int(p.x.rounded()), Int(p.y.rounded()))
+    }
+
+    @objc private func tapped(_ gesture: UITapGestureRecognizer) {
+        onTap?(gesture.location(in: self))
+    }
+
     override func draw(_ rect: CGRect) {
         guard let context = UIGraphicsGetCurrentContext() else { return }
         if let mapper = mapper {
@@ -45,6 +68,18 @@ final class LineOverlayView: UIView {
             drawPath(mapper)
         }
         drawStatus()
+        drawTapMark()
+    }
+
+    private func drawTapMark() {
+        guard let place = tapMark else { return }
+        // White around yellow shows on any line and floor.
+        for (radius, colour) in [(14, UIColor.white), (12, .yellow), (3.5, .yellow)] as [(CGFloat, UIColor)] {
+            colour.setStroke()
+            let ring = circle(place, radius)
+            ring.lineWidth = 3
+            ring.stroke()
+        }
     }
 
     private func point(_ mapper: PreviewMapper, _ x: CGFloat, _ y: CGFloat) -> CGPoint {

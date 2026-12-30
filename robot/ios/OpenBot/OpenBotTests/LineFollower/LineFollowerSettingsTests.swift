@@ -25,4 +25,21 @@ final class LineFollowerSettingsTests: XCTestCase {
         s.setSpeedPct(120)
         XCTAssertEqual(s.speedPct, LineFollowerSettings.maxSpeedPct)
     }
+
+    func testCalibrationReplacesTheRangeOfItsColourOnly() {
+        let range = HsvRange(hMin: 0, hMax: 179, sMin: 0, sMax: 255, vMin: 0, vMax: 110)
+        let s = LineFollowerSettings()
+        s.calibrated[.black] = range
+        XCTAssertEqual(range, s.activeRange())
+        s.preset = .red
+        XCTAssertEqual(ColorPreset.red.range, s.activeRange())
+    }
+
+    func testNewCustomColourForgetsItsCalibration() {
+        let s = LineFollowerSettings()
+        s.preset = .custom
+        s.calibrated[.custom] = HsvRange(hMin: 0, hMax: 179, sMin: 0, sMax: 255, vMin: 0, vMax: 110)
+        s.setCustomRgb(0, 0, 255)
+        XCTAssertEqual(HsvRange.fromRgb(0, 0, 255), s.activeRange())
+    }
 }

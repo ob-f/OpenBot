@@ -62,6 +62,19 @@ struct HsvRange: Hashable {
         return hueOk && s >= sMin && s <= sMax && v >= vMin && v <= vMax
     }
 
+    /// Text for saving; fromText reads it back.
+    func toText() -> String {
+        [hMin, hMax, sMin, sMax, vMin, vMax].map(String.init).joined(separator: ",")
+    }
+
+    /// Nil when the text is missing or broken.
+    static func fromText(_ text: String?) -> HsvRange? {
+        guard let parts = text?.components(separatedBy: ",") else { return nil }
+        let n = parts.compactMap { Int($0) }
+        if parts.count != 6 || n.count != 6 { return nil }
+        return HsvRange(hMin: n[0], hMax: n[1], sMin: n[2], sMax: n[3], vMin: n[4], vMax: n[5])
+    }
+
     private static func clamp(_ value: Int, _ max: Int) -> Int {
         Swift.max(0, Swift.min(max, value))
     }

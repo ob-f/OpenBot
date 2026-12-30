@@ -217,6 +217,11 @@
 "LineFollower" = "Line Follower";
 "lineFollowerRobotSpeed" = "Robot speed";
 "lineFollowerLineColour" = "Line colour";
+"lineFollowerCalibrate" = "Calibrate";
+"lineFollowerCalibrateTapLine" = "1/2: Tap the line";
+"lineFollowerCalibrateTapFloor" = "2/2: Tap the floor";
+"lineFollowerCalibrateTooAlike" = "Line and floor look too alike. Tap the line again.";
+"lineFollowerCalibrateDone" = "Saved. The green path should follow the line.";
 "lineFollowerLatency" = "Latency";
 "lineFollowerCoverage" = "Coverage";
 "lineFollowerResolution" = "Resolution";

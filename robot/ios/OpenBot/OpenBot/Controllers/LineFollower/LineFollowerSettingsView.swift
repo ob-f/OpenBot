@@ -22,6 +22,7 @@ final class LineFollowerSettingsView: UIView {
     var onStart: (() -> Void)?
     var onStop: (() -> Void)?
     var onCustomColour: (() -> Void)?
+    var onCalibrate: (() -> Void)?
     /// Called after every change of the settings, which the screen keeps and applies.
     var onChange: (() -> Void)?
     /// Bottom constraint set by the screen; swipes move it.
@@ -42,6 +43,7 @@ final class LineFollowerSettingsView: UIView {
     private let colourButton = UIButton(type: .system)
     private let colourBar = UIView()
     private let colourList = DropDown()
+    private let calibrateButton = UIButton(type: .system)
     private let speedValue = LineFollowerSettingsView.makeLabel()
     private let coverageValue = LineFollowerSettingsView.makeLabel(alignment: .right)
     private let latencyValue = LineFollowerSettingsView.makeLabel()
@@ -78,6 +80,8 @@ final class LineFollowerSettingsView: UIView {
         // Switching camera mid-drive would stop the robot, so only when stopped.
         cameraButton.isEnabled = !running
         cameraButton.alpha = running ? 0.4 : 1
+        calibrateButton.isEnabled = !running
+        calibrateButton.alpha = running ? 0.4 : 1
     }
 
     func setBluetoothConnected(_ connected: Bool) {
@@ -244,7 +248,15 @@ final class LineFollowerSettingsView: UIView {
             colourBar.centerYAnchor.constraint(equalTo: barSlot.centerYAnchor),
             colourBar.heightAnchor.constraint(equalToConstant: 16)
         ])
-        return makeColumns(LineFollowerSettingsView.makeName(Strings.lineFollowerLineColour), colourButton, barSlot)
+        calibrateButton.setTitle(Strings.lineFollowerCalibrate, for: .normal)
+        calibrateButton.setTitleColor(Colors.title, for: .normal)
+        calibrateButton.titleLabel?.font = .boldSystemFont(ofSize: LineFollowerSettingsView.fontSize)
+        calibrateButton.addTarget(self, action: #selector(calibrateTapped), for: .touchUpInside)
+        calibrateButton.setContentHuggingPriority(.required, for: .horizontal)
+        calibrateButton.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let right = UIStackView(arrangedSubviews: [barSlot, calibrateButton])
+        right.spacing = 12
+        return makeColumns(LineFollowerSettingsView.makeName(Strings.lineFollowerLineColour), colourButton, right)
     }
 
     // MARK: - Colour
@@ -326,6 +338,7 @@ final class LineFollowerSettingsView: UIView {
 
     @objc private func bluetoothTapped() { onBluetooth?() }
     @objc private func cameraTapped() { onCamera?() }
+    @objc private func calibrateTapped() { onCalibrate?() }
     @objc private func minusTapped() { changeSpeed(-LineFollowerSettings.speedStepPct) }
     @objc private func plusTapped() { changeSpeed(LineFollowerSettings.speedStepPct) }
 
