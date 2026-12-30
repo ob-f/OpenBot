@@ -30,4 +30,11 @@ public class PreviewMapperTest {
     PreviewMapper m = new PreviewMapper(320, 180, 320, 180, false, true);
     assertArrayEquals(new float[] {10, 20}, m.imageToView(309, 20), 0.01f);
   }
+
+  @Test
+  public void viewToImage_undoesImageToView() {
+    PreviewMapper m = new PreviewMapper(1600, 720, 320, 180, false, true);
+    float[] view = m.imageToView(40, 70);
+    assertArrayEquals(new float[] {40, 70}, m.viewToImage(view[0], view[1]), 0.01f);
+  }
 }

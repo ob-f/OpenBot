@@ -160,6 +160,11 @@
     <string name="tile_object_nav">物体追踪</string>
     <string name="tile_line_follower">循线行驶</string>
     <string name="line_follower_line_colour">线条颜色</string>
+    <string name="line_follower_calibrate">校准</string>
+    <string name="line_follower_calibrate_tap_line">1/2：点按线条</string>
+    <string name="line_follower_calibrate_tap_floor">2/2：点按地面</string>
+    <string name="line_follower_calibrate_too_alike">线条和地面太相似，请重新点按线条。</string>
+    <string name="line_follower_calibrate_done">已保存。绿色路径应沿着线条。</string>
     <string name="line_follower_latency">延迟</string>
     <string name="line_follower_coverage">覆盖率</string>
     <string name="line_follower_robot_speed">机器人速度</string>

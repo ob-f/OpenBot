@@ -31,4 +31,23 @@ public class LineFollowerSettingsTest {
     s.setSpeedPct(120);
     assertEquals(LineFollowerSettings.MAX_SPEED_PCT, s.getSpeedPct());
   }
+
+  @Test
+  public void calibration_replacesTheRangeOfItsColourOnly() {
+    HsvRange range = new HsvRange(0, 179, 0, 255, 0, 110);
+    LineFollowerSettings s = new LineFollowerSettings();
+    s.calibrated.put(ColorPreset.BLACK, range);
+    assertEquals(range, s.activeRange());
+    s.preset = ColorPreset.RED;
+    assertEquals(ColorPreset.RED.getRange(), s.activeRange());
+  }
+
+  @Test
+  public void newCustomColour_forgetsItsCalibration() {
+    LineFollowerSettings s = new LineFollowerSettings();
+    s.preset = ColorPreset.CUSTOM;
+    s.calibrated.put(ColorPreset.CUSTOM, new HsvRange(0, 179, 0, 255, 0, 110));
+    s.setCustomRgb(0, 0, 255);
+    assertEquals(HsvRange.fromRgb(0, 0, 255), s.activeRange());
+  }
 }

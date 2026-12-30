@@ -160,6 +160,11 @@
     <string name="tile_object_nav">ऑब्जेक्ट ट्रैकिंग</string>
     <string name="tile_line_follower">लाइन फॉलोअर</string>
     <string name="line_follower_line_colour">लाइन का रंग</string>
+    <string name="line_follower_calibrate">कैलिब्रेट</string>
+    <string name="line_follower_calibrate_tap_line">1/2: लाइन पर टैप करें</string>
+    <string name="line_follower_calibrate_tap_floor">2/2: फ़र्श पर टैप करें</string>
+    <string name="line_follower_calibrate_too_alike">लाइन और फ़र्श बहुत मिलते-जुलते हैं। लाइन पर फिर टैप करें।</string>
+    <string name="line_follower_calibrate_done">सेव हो गया। हरा रास्ता लाइन पर चलना चाहिए।</string>
     <string name="line_follower_latency">विलंबता</string>
     <string name="line_follower_coverage">कवरेज</string>
     <string name="line_follower_robot_speed">रोबोट की गति</string>

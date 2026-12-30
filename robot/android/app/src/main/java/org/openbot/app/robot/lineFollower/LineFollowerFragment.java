@@ -62,6 +62,9 @@ public class LineFollowerFragment extends CameraFragment {
 
   // UI thread state.
   private LineFollowerSettings settings;
+  private boolean calibrating;
+  // Colour of the line tapped while calibrating; null until then.
+  private Integer lineSample;
 
   // Handed from the UI thread to the camera thread.
   private final AtomicReference<HsvRange> pendingRange = new AtomicReference<>();
@@ -166,6 +169,7 @@ public class LineFollowerFragment extends CameraFragment {
   }
 
   private void startRobot() {
+    stopCalibration();
     if (!isConnected()) {
       toast(R.string.line_follower_connect_first);
       updateStateUi();
@@ -269,6 +273,7 @@ public class LineFollowerFragment extends CameraFragment {
     binding.autoSwitch.setChecked(state.isRunning());
     // Switching camera mid-drive would stop the robot, so only when stopped.
     setButtonEnabled(binding.cameraToggle, !state.isRunning());
+    setButtonEnabled(binding.calibrate, !state.isRunning());
   }
 
   // State name, plus why it stopped; shown on the camera view.
@@ -354,6 +359,7 @@ public class LineFollowerFragment extends CameraFragment {
         position -> {
           ColorPreset preset = ColorPreset.values()[position];
           if (preset == settings.preset) return;
+          stopCalibration();
           if (preset == ColorPreset.CUSTOM) {
             showRgbDialog();
             return;
@@ -365,8 +371,81 @@ public class LineFollowerFragment extends CameraFragment {
     // Custom again reopens the colour pop-up.
     binding.colourSpinner.setOnReselectedListener(
         position -> {
-          if (position == ColorPreset.CUSTOM.ordinal()) showRgbDialog();
+          if (position != ColorPreset.CUSTOM.ordinal()) return;
+          stopCalibration();
+          showRgbDialog();
         });
+    binding.calibrate.setOnClickListener(v -> startCalibration());
+    binding.calibrateCancel.setOnClickListener(
+        v -> {
+          stopCalibration();
+          BottomSheetBehavior.from(binding.lineFollowerBottomSheet)
+              .setState(BottomSheetBehavior.STATE_EXPANDED);
+        });
+  }
+
+  // The user taps the line, then the floor.
+  private void startCalibration() {
+    if (controller.getState() == LineFollowerState.IDLE) {
+      toast(R.string.line_follower_camera_not_ready);
+      return;
+    }
+    calibrating = true;
+    askForLine(R.string.line_follower_calibrate_tap_line);
+    binding.calibrateCard.setVisibility(View.VISIBLE);
+    binding.lineOverlay.setOnTapListener(this::onCalibrationTap);
+    BottomSheetBehavior.from(binding.lineFollowerBottomSheet)
+        .setState(BottomSheetBehavior.STATE_COLLAPSED);
+  }
+
+  private void askForLine(int text) {
+    lineSample = null;
+    binding.lineOverlay.clearTapMark();
+    binding.calibrateText.setText(text);
+  }
+
+  private void stopCalibration() {
+    if (!calibrating) return;
+    calibrating = false;
+    binding.lineOverlay.setOnTapListener(null);
+    binding.lineOverlay.clearTapMark();
+    binding.calibrateCard.setVisibility(View.GONE);
+  }
+
+  private void onCalibrationTap(float x, float y) {
+    PreviewMapper mapper = previewMapper();
+    if (mapper == null) return;
+    float[] point = mapper.viewToImage(x, y);
+    Integer sample;
+    synchronized (frameLock) {
+      sample = frame.colourAt(Math.round(point[0]), Math.round(point[1]));
+    }
+    // Beside the picture.
+    if (sample == null) return;
+    if (lineSample == null) {
+      lineSample = sample;
+      binding.lineOverlay.showTapMark(x, y);
+      binding.calibrateText.setText(R.string.line_follower_calibrate_tap_floor);
+      return;
+    }
+    HsvRange range = LineCalibration.between(lineSample, sample);
+    if (range == null) {
+      askForLine(R.string.line_follower_calibrate_too_alike);
+      return;
+    }
+    settings.calibrated.put(settings.preset, range);
+    pushSettings();
+    // The panel stays down, so the user sees the result.
+    stopCalibration();
+    Toast.makeText(requireContext(), R.string.line_follower_calibrate_done, Toast.LENGTH_LONG)
+        .show();
+  }
+
+  // Both samples must come from the same camera.
+  @Override
+  public void toggleCamera() {
+    stopCalibration();
+    super.toggleCamera();
   }
 
   private PreviewMapper previewMapper() {
@@ -561,6 +640,7 @@ public class LineFollowerFragment extends CameraFragment {
   @Override
   public void onPause() {
     mainHandler.removeCallbacks(watchdog);
+    stopCalibration();
     // Safety: no motor command survives leaving the screen.
     if (controller.getState().isRunning()) {
       stopRobot(StopReason.PAUSED);
@@ -652,8 +732,8 @@ public class LineFollowerFragment extends CameraFragment {
     postToUi(
         () -> {
           LineFollowerState state = controller.getState();
-          binding.lineOverlay.update(
-              path, previewMapper(), width, height, stateText(state), stateColor(state));
+          String text = calibrating ? "" : stateText(state);
+          binding.lineOverlay.update(path, previewMapper(), width, height, text, stateColor(state));
         });
   }
 

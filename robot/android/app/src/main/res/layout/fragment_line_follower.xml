@@ -11,6 +11,44 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
+    <!-- What to tap next while calibrating. -->
+    <LinearLayout
+        android:id="@+id/calibrateCard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_margin="12dp"
+        android:background="@drawable/line_follower_card"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:visibility="gone"
+        tools:ignore="RtlSymmetry"
+        tools:visibility="visible">
+
+        <TextView
+            android:id="@+id/calibrateText"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:accessibilityLiveRegion="polite"
+            android:paddingVertical="12dp"
+            android:textColor="@android:color/black"
+            android:textSize="18sp"
+            tools:text="@string/line_follower_calibrate_tap_line" />
+
+        <TextView
+            android:id="@+id/calibrateCancel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:gravity="center"
+            android:minHeight="48dp"
+            android:paddingHorizontal="16dp"
+            android:text="@android:string/cancel"
+            android:textColor="@color/openBotBlue"
+            android:textStyle="bold" />
+    </LinearLayout>
+
     <androidx.core.widget.NestedScrollView
         android:id="@+id/lineFollowerBottomSheet"
         style="@style/LineFollowerSheet"
@@ -137,13 +175,31 @@
                         android:paddingEnd="24dp"
                         android:spinnerMode="dropdown" />
 
-                    <!-- Selected line colour, so it is easy to see. -->
-                    <View
-                        android:id="@+id/colourBar"
+                    <LinearLayout
                         android:layout_width="0dp"
-                        android:layout_height="16dp"
-                        android:layout_marginStart="24dp"
-                        android:layout_weight="2" />
+                        android:layout_height="match_parent"
+                        android:layout_weight="2"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <!-- Selected line colour, so it is easy to see. -->
+                        <View
+                            android:id="@+id/colourBar"
+                            android:layout_width="0dp"
+                            android:layout_height="16dp"
+                            android:layout_marginEnd="12dp"
+                            android:layout_weight="1" />
+
+                        <TextView
+                            android:id="@+id/calibrate"
+                            android:layout_width="wrap_content"
+                            android:layout_height="match_parent"
+                            android:background="?attr/selectableItemBackground"
+                            android:gravity="center"
+                            android:text="@string/line_follower_calibrate"
+                            android:textColor="@color/openBotBlue"
+                            android:textStyle="bold" />
+                    </LinearLayout>
                 </LinearLayout>
 
                 <LinearLayout style="@style/LineFollowerRow">

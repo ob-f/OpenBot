@@ -30,6 +30,12 @@ public final class PreviewMapper {
     return new float[] {x * scale + offsetX, imageY * scale + offsetY};
   }
 
+  /** Returns {x, y} in image pixels for a point on the preview; may be outside the image. */
+  public float[] viewToImage(float viewX, float viewY) {
+    float x = (viewX - offsetX) / scale;
+    return new float[] {mirrored ? imageWidth - 1 - x : x, (viewY - offsetY) / scale};
+  }
+
   public float getScale() {
     return scale;
   }

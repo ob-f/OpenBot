@@ -1,5 +1,8 @@
 package org.openbot.app.robot.lineFollower;
 
+import java.util.EnumMap;
+import java.util.Map;
+
 /** Saved Line Follower settings. Plain data. */
 public class LineFollowerSettings {
   public static final int MIN_SPEED_PCT = 20;
@@ -11,6 +14,8 @@ public class LineFollowerSettings {
   public int customRgb = 0x000000;
   // Motor power on a straight line, in %.
   private int speedPct = 50;
+  /** Calibrated ranges; they replace the default range of their colour. */
+  public final Map<ColorPreset, HsvRange> calibrated = new EnumMap<>(ColorPreset.class);
 
   public int getSpeedPct() {
     return speedPct;
@@ -21,6 +26,8 @@ public class LineFollowerSettings {
   }
 
   public HsvRange activeRange() {
+    HsvRange range = calibrated.get(preset);
+    if (range != null) return range;
     if (preset != ColorPreset.CUSTOM) return preset.getRange();
     return HsvRange.fromRgb(red(), green(), blue());
   }
@@ -37,7 +44,9 @@ public class LineFollowerSettings {
     return customRgb & 0xFF;
   }
 
+  /** Also forgets the calibration of the earlier custom colour. */
   public void setCustomRgb(int r, int g, int b) {
+    calibrated.remove(ColorPreset.CUSTOM);
     customRgb = (clampByte(r) << 16) | (clampByte(g) << 8) | clampByte(b);
   }
 

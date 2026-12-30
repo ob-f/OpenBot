@@ -53,6 +53,29 @@ public class LineFrame {
     }
   }
 
+  /** Average 0xRRGGBB of the 5x5 pixels around a point; null outside the picture. */
+  public Integer colourAt(int x, int y) {
+    if (x < 0 || y < 0 || x >= width || y >= height) return null;
+    return average(pixels, width, height, x, y);
+  }
+
+  static int average(int[] pixels, int width, int height, int x, int y) {
+    int r = 0;
+    int g = 0;
+    int b = 0;
+    int count = 0;
+    for (int row = Math.max(0, y - 2); row <= Math.min(height - 1, y + 2); row++) {
+      for (int column = Math.max(0, x - 2); column <= Math.min(width - 1, x + 2); column++) {
+        int argb = pixels[row * width + column];
+        r += (argb >> 16) & 0xFF;
+        g += (argb >> 8) & 0xFF;
+        b += argb & 0xFF;
+        count++;
+      }
+    }
+    return (r / count) << 16 | (g / count) << 8 | b / count;
+  }
+
   /** width * height pixels, row by row; valid until the next load. */
   public int[] pixels() {
     return pixels;

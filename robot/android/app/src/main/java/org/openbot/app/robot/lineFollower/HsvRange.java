@@ -71,6 +71,25 @@ public final class HsvRange {
     return hueOk && s >= sMin && s <= sMax && v >= vMin && v <= vMax;
   }
 
+  /** Text for saving; fromText reads it back. */
+  public String toText() {
+    return hMin + "," + hMax + "," + sMin + "," + sMax + "," + vMin + "," + vMax;
+  }
+
+  /** Null when the text is missing or broken. */
+  public static HsvRange fromText(String text) {
+    if (text == null) return null;
+    String[] parts = text.split(",");
+    if (parts.length != 6) return null;
+    int[] n = new int[parts.length];
+    try {
+      for (int i = 0; i < n.length; i++) n[i] = Integer.parseInt(parts[i]);
+    } catch (NumberFormatException e) {
+      return null;
+    }
+    return new HsvRange(n[0], n[1], n[2], n[3], n[4], n[5]);
+  }
+
   private static int clamp(int value, int max) {
     return Math.max(0, Math.min(max, value));
   }

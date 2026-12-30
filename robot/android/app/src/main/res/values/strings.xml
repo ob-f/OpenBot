@@ -251,6 +251,11 @@
     <string name="tile_object_nav">Object Tracking</string>
     <string name="tile_line_follower">Line Follower</string>
     <string name="line_follower_line_colour">Line colour</string>
+    <string name="line_follower_calibrate">Calibrate</string>
+    <string name="line_follower_calibrate_tap_line">1/2: Tap the line</string>
+    <string name="line_follower_calibrate_tap_floor">2/2: Tap the floor</string>
+    <string name="line_follower_calibrate_too_alike">Line and floor look too alike. Tap the line again.</string>
+    <string name="line_follower_calibrate_done">Saved. The green path should follow the line.</string>
     <string name="line_follower_latency">Latency</string>
     <string name="line_follower_coverage">Coverage</string>
     <string name="line_follower_robot_speed">Robot speed</string>

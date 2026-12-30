@@ -160,6 +160,11 @@
     <string name="tile_object_nav">객체 추적</string>
     <string name="tile_line_follower">라인 추종</string>
     <string name="line_follower_line_colour">선 색상</string>
+    <string name="line_follower_calibrate">보정</string>
+    <string name="line_follower_calibrate_tap_line">1/2: 선을 탭하세요</string>
+    <string name="line_follower_calibrate_tap_floor">2/2: 바닥을 탭하세요</string>
+    <string name="line_follower_calibrate_too_alike">선과 바닥이 너무 비슷합니다. 선을 다시 탭하세요.</string>
+    <string name="line_follower_calibrate_done">저장했습니다. 초록색 경로가 선을 따라가야 합니다.</string>
     <string name="line_follower_latency">지연</string>
     <string name="line_follower_coverage">커버리지</string>
     <string name="line_follower_robot_speed">로봇 속도</string>

@@ -7,16 +7,23 @@ import android.graphics.DashPathEffect;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.util.AttributeSet;
+import android.view.MotionEvent;
 import android.view.View;
 import androidx.annotation.Nullable;
 
 /** Draws the band, the picture centre, the line found (start to end) and the status. */
 public class LineOverlayView extends View {
+  /** Gets the place of a tap, in view pixels. */
+  public interface OnTapListener {
+    void onTap(float x, float y);
+  }
+
   private final Paint bandPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final Paint centrePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final Paint pointPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final Paint pathPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final Path line = new Path();
+  private final Paint markPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final Paint chipPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -26,6 +33,9 @@ public class LineOverlayView extends View {
   private int imageHeight;
   private String status = "";
   private int statusColor = Color.GRAY;
+  private OnTapListener tapListener;
+  // Place of the last tap; null without one.
+  private float[] tapMark;
 
   public LineOverlayView(Context context, @Nullable AttributeSet attrs) {
     super(context, attrs);
@@ -41,6 +51,9 @@ public class LineOverlayView extends View {
     pathPaint.setStyle(Paint.Style.STROKE);
     pathPaint.setStrokeWidth(3 * density);
     pathPaint.setColor(Color.GREEN);
+    markPaint.setStyle(Paint.Style.STROKE);
+    markPaint.setStrokeWidth(3 * density);
+    markPaint.setColor(Color.YELLOW);
     textPaint.setColor(Color.WHITE);
     textPaint.setTextSize(14 * density);
     chipPaint.setStyle(Paint.Style.FILL);
@@ -63,6 +76,38 @@ public class LineOverlayView extends View {
     invalidate();
   }
 
+  /** Null stops listening. */
+  public void setOnTapListener(@Nullable OnTapListener listener) {
+    tapListener = listener;
+  }
+
+  /** Marks a tapped place, in view pixels. */
+  public void showTapMark(float x, float y) {
+    tapMark = new float[] {x, y};
+    invalidate();
+  }
+
+  public void clearTapMark() {
+    tapMark = null;
+    invalidate();
+  }
+
+  @Override
+  public boolean onTouchEvent(MotionEvent event) {
+    if (tapListener == null) return super.onTouchEvent(event);
+    if (event.getAction() == MotionEvent.ACTION_UP) {
+      performClick();
+      tapListener.onTap(event.getX(), event.getY());
+    }
+    return true;
+  }
+
+  // Needed by accessibility services.
+  @Override
+  public boolean performClick() {
+    return super.performClick();
+  }
+
   @Override
   protected void onDraw(Canvas canvas) {
     super.onDraw(canvas);
@@ -71,6 +116,16 @@ public class LineOverlayView extends View {
       drawPath(canvas);
     }
     drawStatus(canvas);
+    drawTapMark(canvas);
+  }
+
+  private void drawTapMark(Canvas canvas) {
+    if (tapMark == null) return;
+    float radius = 14 * getResources().getDisplayMetrics().density;
+    // White around yellow shows on any line and floor.
+    canvas.drawCircle(tapMark[0], tapMark[1], radius, bandPaint);
+    canvas.drawCircle(tapMark[0], tapMark[1], radius * 0.85f, markPaint);
+    canvas.drawCircle(tapMark[0], tapMark[1], radius / 4, markPaint);
   }
 
   private void drawBand(Canvas canvas) {

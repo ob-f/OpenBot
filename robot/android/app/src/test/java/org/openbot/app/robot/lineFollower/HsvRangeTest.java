@@ -3,6 +3,7 @@ package org.openbot.app.robot.lineFollower;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -73,5 +74,18 @@ public class HsvRangeTest {
     assertFalse(blue.contains(60, 200, 200));
     // Red sits at hue 0, so its range wraps.
     assertTrue(HsvRange.fromRgb(255, 0, 0).wrapsHue());
+  }
+
+  @Test
+  public void text_keepsTheRange() {
+    HsvRange range = new HsvRange(170, 10, 100, 255, 70, 255);
+    assertEquals(range, HsvRange.fromText(range.toText()));
+  }
+
+  @Test
+  public void brokenText_givesNoRange() {
+    assertNull(HsvRange.fromText(null));
+    assertNull(HsvRange.fromText("1,2,3"));
+    assertNull(HsvRange.fromText("1,2,3,4,5,x"));
   }
 }

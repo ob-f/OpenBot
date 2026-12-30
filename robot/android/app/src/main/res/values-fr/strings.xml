@@ -160,6 +160,11 @@
     <string name="tile_object_nav">Suivi d\'objet</string>
     <string name="tile_line_follower">Suiveur de ligne</string>
     <string name="line_follower_line_colour">Couleur de ligne</string>
+    <string name="line_follower_calibrate">Calibrer</string>
+    <string name="line_follower_calibrate_tap_line">1/2 : Touchez la ligne</string>
+    <string name="line_follower_calibrate_tap_floor">2/2 : Touchez le sol</string>
+    <string name="line_follower_calibrate_too_alike">La ligne et le sol se ressemblent trop. Touchez à nouveau la ligne.</string>
+    <string name="line_follower_calibrate_done">Enregistré. Le tracé vert doit suivre la ligne.</string>
     <string name="line_follower_latency">Latence</string>
     <string name="line_follower_coverage">Couverture</string>
     <string name="line_follower_robot_speed">Vitesse du robot</string>
