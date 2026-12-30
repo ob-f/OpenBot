@@ -162,18 +162,25 @@ public class LineFollowerFragment extends CameraFragment {
           Enums.ControlMode mode = Enums.ControlMode.getByID(preferencesManager.getControlMode());
           if (mode != null) setControlMode(Enums.switchControlMode(mode));
         });
-    binding.controllerContainer.driveMode.setOnClickListener(
-        v -> {
-          Enums.DriveMode mode = Enums.switchDriveMode(vehicle.getDriveMode());
-          preferencesManager.setDriveMode(mode.getValue());
-          setDriveMode(mode);
-        });
+    binding.controllerContainer.driveMode.setOnClickListener(v -> switchDriveMode());
     binding.controllerContainer.speedMode.setOnClickListener(
-        v ->
-            setSpeedMode(
-                Enums.toggleSpeed(
-                    Enums.Direction.CYCLIC.getValue(),
-                    Enums.SpeedMode.getByID(preferencesManager.getSpeedMode()))));
+        v -> changeSpeed(Enums.Direction.CYCLIC));
+  }
+
+  private void switchDriveMode() {
+    // Locked during a run, like the buttons on the screen.
+    if (controller.getState().isRunning()) return;
+    Enums.DriveMode mode = Enums.switchDriveMode(vehicle.getDriveMode());
+    preferencesManager.setDriveMode(mode.getValue());
+    setDriveMode(mode);
+  }
+
+  private void changeSpeed(Enums.Direction direction) {
+    // A run needs the full motor range for turning.
+    if (controller.getState().isRunning()) return;
+    setSpeedMode(
+        Enums.toggleSpeed(
+            direction.getValue(), Enums.SpeedMode.getByID(preferencesManager.getSpeedMode())));
   }
 
   private void setSpeedMode(Enums.SpeedMode speedMode) {
@@ -326,7 +333,23 @@ public class LineFollowerFragment extends CameraFragment {
 
   @Override
   protected void processControllerKeyData(String command) {
-    if (!Constants.CMD_DRIVE.equals(command)) return;
+    switch (command) {
+      case Constants.CMD_DRIVE:
+        onManualDrive();
+        break;
+      case Constants.CMD_DRIVE_MODE:
+        switchDriveMode();
+        break;
+      case Constants.CMD_SPEED_DOWN:
+        changeSpeed(Enums.Direction.DOWN);
+        break;
+      case Constants.CMD_SPEED_UP:
+        changeSpeed(Enums.Direction.UP);
+        break;
+    }
+  }
+
+  private void onManualDrive() {
     showMotorValues();
     Control c = vehicle.getControl();
     boolean moving =
