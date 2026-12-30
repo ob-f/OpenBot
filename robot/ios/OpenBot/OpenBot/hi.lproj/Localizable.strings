@@ -213,6 +213,45 @@
 /* Sign-in without the project's Firebase configuration */
 "firebaseNotConfigured" = "इस बिल्ड में Google साइन-इन सेट अप नहीं है। इसके लिए प्रोजेक्ट का अपना Firebase कॉन्फ़िगरेशन (GoogleService-Info.plist) चाहिए।";
 
+/* Line Follower */
+"LineFollower" = "लाइन फॉलोअर";
+"lineFollowerLineColour" = "लाइन का रंग";
+"lineFollowerCalibrate" = "कैलिब्रेट";
+"lineFollowerCalibrateTapLine" = "1/2: लाइन पर टैप करें";
+"lineFollowerCalibrateTapFloor" = "2/2: फ़र्श पर टैप करें";
+"lineFollowerCalibrateTooAlike" = "लाइन और फ़र्श बहुत मिलते-जुलते हैं। लाइन पर फिर टैप करें।";
+"lineFollowerCalibrateDone" = "सेव हो गया। हरा रास्ता लाइन पर चलना चाहिए।";
+"lineFollowerLatency" = "विलंबता";
+"lineFollowerCoverage" = "कवरेज";
+"lineFollowerResolution" = "रिज़ॉल्यूशन";
+"lineFollowerCustomTitle" = "अपना लाइन रंग (RGB, 0-255)";
+"lineFollowerRed" = "लाल";
+"lineFollowerGreen" = "हरा";
+"lineFollowerBlue" = "नीला";
+"lineFollowerConnectFirst" = "पहले रोबोट कनेक्ट करें (Bluetooth)";
+"lineFollowerCameraNotReady" = "कैमरा चित्र का इंतज़ार करें";
+"lineFollowerStateIdle" = "कैमरे का इंतज़ार";
+"lineFollowerStateReady" = "तैयार";
+"lineFollowerStateTracking" = "लाइन का पीछा कर रहा है";
+"lineFollowerStateSearching" = "लाइन ढूंढने के लिए घूम रहा है";
+"lineFollowerStateStopped" = "रुका हुआ";
+"lineFollowerStateError" = "त्रुटि";
+"lineFollowerReasonUser" = "उपयोगकर्ता ने रोका";
+"lineFollowerReasonPaused" = "रुका हुआ (पॉज़)";
+"lineFollowerReasonLineEnded" = "लाइन खत्म";
+"lineFollowerReasonCamera" = "कैमरा चित्र नहीं भेज रहा";
+"lineFollowerReasonConnection" = "रोबोट से कनेक्शन टूट गया";
+"lineFollowerReasonLowFps" = "फ़ोन बहुत धीमा है (5 fps से कम)";
+"lineFollowerReasonManual" = "मैन्युअल ड्राइव ने नियंत्रण लिया";
+"lineFollowerReasonError" = "कुछ गलत हो गया";
+"lineFollowerColourBlack" = "काला";
+"lineFollowerColourWhite" = "सफ़ेद";
+"lineFollowerColourRed" = "लाल";
+"lineFollowerColourGreen" = "हरा";
+"lineFollowerColourBlue" = "नीला";
+"lineFollowerColourYellow" = "पीला";
+"lineFollowerColourCustom" = "कस्टम";
+
 /* Object detection when the model file does not match its selected class */
 "modelClassMismatch" = "यह मॉडल अपनी क्लास से मेल नहीं खाता। मॉडल मैनेजमेंट में इसकी सही क्लास चुनें।";
 

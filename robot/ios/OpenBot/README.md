@@ -249,6 +249,10 @@ Simple UI for tracking objects of 80 different classes. A short description of t
 - **Threads**: Number of threads to use (only makes a difference when CPU is selected as device).
 - **Control**: Controller, Drive Mode and Speed are used to control robot settings as described in the [control section](#control).
 
+### Line Follower
+
+Follows a line on the floor with the phone camera; no AI model is needed. Mount the phone looking forward and a little down. Choose the line colour, or pick `Custom` and enter its red, green and blue values (0-255). If the line is not found well, tap `Calibrate`, then the line and then the floor in the camera picture: the app sets the limit between the two and saves it for that colour. Calibrate again when the light or the floor changes. Put the robot on the line and switch on `Auto Mode`; switch it off to stop, and driving with the controller app takes over. The robot looks for the line in the band shown near the bottom of the picture and steers toward it; the green path shows the line it sees. The settings panel slides down when the robot starts, so the line can be seen. If it loses the line, it turns to the side where it last saw it. It stops when the line ends, the camera stalls, the frame rate is too low or the connection is lost. `Speed` switches between Slow, Normal and Fast while the robot is stopped: raise it if the robot does not move, lower it if it runs off the line in curves. The robot slows down in curves and turns with the same power at every speed. Very sharp corners may be missed; the RC truck needs wide curves because it cannot turn tightly.
+
 ### Model Management
 
 All models are quantized for better performance on embedded devices. Note that models with larger input resolution might be better for smaller objects despite lower mAP.

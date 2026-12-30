@@ -213,6 +213,45 @@
 /* Sign-in without the project's Firebase configuration */
 "firebaseNotConfigured" = "Die Google-Anmeldung ist in diesem Build nicht eingerichtet. Dafür wird die Firebase-Konfiguration des Projekts benötigt (GoogleService-Info.plist).";
 
+/* Line Follower */
+"LineFollower" = "Linien-​Folger";
+"lineFollowerLineColour" = "Linienfarbe";
+"lineFollowerCalibrate" = "Kalibrieren";
+"lineFollowerCalibrateTapLine" = "1/2: Tippe auf die Linie";
+"lineFollowerCalibrateTapFloor" = "2/2: Tippe auf den Boden";
+"lineFollowerCalibrateTooAlike" = "Linie und Boden sind zu ähnlich. Tippe erneut auf die Linie.";
+"lineFollowerCalibrateDone" = "Gespeichert. Der grüne Pfad sollte der Linie folgen.";
+"lineFollowerLatency" = "Latenz";
+"lineFollowerCoverage" = "Abdeckung";
+"lineFollowerResolution" = "Auflösung";
+"lineFollowerCustomTitle" = "Eigene Linienfarbe (RGB, 0-255)";
+"lineFollowerRed" = "Rot";
+"lineFollowerGreen" = "Grün";
+"lineFollowerBlue" = "Blau";
+"lineFollowerConnectFirst" = "Verbinde zuerst den Roboter (Bluetooth)";
+"lineFollowerCameraNotReady" = "Warte auf das Kamerabild";
+"lineFollowerStateIdle" = "Warte auf Kamera";
+"lineFollowerStateReady" = "Bereit";
+"lineFollowerStateTracking" = "Folgt der Linie";
+"lineFollowerStateSearching" = "Dreht sich zur Linie";
+"lineFollowerStateStopped" = "Gestoppt";
+"lineFollowerStateError" = "Fehler";
+"lineFollowerReasonUser" = "Vom Benutzer gestoppt";
+"lineFollowerReasonPaused" = "Pausiert";
+"lineFollowerReasonLineEnded" = "Linie zu Ende";
+"lineFollowerReasonCamera" = "Kamera sendet keine Bilder mehr";
+"lineFollowerReasonConnection" = "Verbindung zum Roboter verloren";
+"lineFollowerReasonLowFps" = "Telefon zu langsam (unter 5 fps)";
+"lineFollowerReasonManual" = "Manuelle Steuerung hat übernommen";
+"lineFollowerReasonError" = "Etwas ist schiefgelaufen";
+"lineFollowerColourBlack" = "Schwarz";
+"lineFollowerColourWhite" = "Weiß";
+"lineFollowerColourRed" = "Rot";
+"lineFollowerColourGreen" = "Grün";
+"lineFollowerColourBlue" = "Blau";
+"lineFollowerColourYellow" = "Gelb";
+"lineFollowerColourCustom" = "Eigene";
+
 /* Object detection when the model file does not match its selected class */
 "modelClassMismatch" = "Dieses Modell passt nicht zu seiner Klasse. Wähle in der Modellverwaltung die richtige Klasse.";
 

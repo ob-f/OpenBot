@@ -213,6 +213,45 @@
 /* Sign-in without the project's Firebase configuration */
 "firebaseNotConfigured" = "Google sign-in isn't set up in this build. It needs the project's own Firebase configuration (GoogleService-Info.plist).";
 
+/* Line Follower */
+"LineFollower" = "Line Follower";
+"lineFollowerLineColour" = "Line colour";
+"lineFollowerCalibrate" = "Calibrate";
+"lineFollowerCalibrateTapLine" = "1/2: Tap the line";
+"lineFollowerCalibrateTapFloor" = "2/2: Tap the floor";
+"lineFollowerCalibrateTooAlike" = "Line and floor look too alike. Tap the line again.";
+"lineFollowerCalibrateDone" = "Saved. The green path should follow the line.";
+"lineFollowerLatency" = "Latency";
+"lineFollowerCoverage" = "Coverage";
+"lineFollowerResolution" = "Resolution";
+"lineFollowerCustomTitle" = "Custom line colour (RGB, 0-255)";
+"lineFollowerRed" = "Red";
+"lineFollowerGreen" = "Green";
+"lineFollowerBlue" = "Blue";
+"lineFollowerConnectFirst" = "Connect the robot first (Bluetooth)";
+"lineFollowerCameraNotReady" = "Wait for the camera picture";
+"lineFollowerStateIdle" = "Waiting for camera";
+"lineFollowerStateReady" = "Ready";
+"lineFollowerStateTracking" = "Following the line";
+"lineFollowerStateSearching" = "Turning to find line";
+"lineFollowerStateStopped" = "Stopped";
+"lineFollowerStateError" = "Error";
+"lineFollowerReasonUser" = "Stopped by user";
+"lineFollowerReasonPaused" = "Paused";
+"lineFollowerReasonLineEnded" = "Line finished";
+"lineFollowerReasonCamera" = "Camera stopped sending pictures";
+"lineFollowerReasonConnection" = "Robot connection lost";
+"lineFollowerReasonLowFps" = "Phone too slow (under 5 fps)";
+"lineFollowerReasonManual" = "Manual drive took over";
+"lineFollowerReasonError" = "Something went wrong";
+"lineFollowerColourBlack" = "Black";
+"lineFollowerColourWhite" = "White";
+"lineFollowerColourRed" = "Red";
+"lineFollowerColourGreen" = "Green";
+"lineFollowerColourBlue" = "Blue";
+"lineFollowerColourYellow" = "Yellow";
+"lineFollowerColourCustom" = "Custom";
+
 /* Object detection when the model file does not match its selected class */
 "modelClassMismatch" = "This model doesn't match its class. Pick the right class for it in Model Management.";
 

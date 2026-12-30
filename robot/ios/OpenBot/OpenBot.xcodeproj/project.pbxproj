@@ -140,6 +140,34 @@
 		727D3FA70675D0042BFBB89A /* ScannerFragment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 727D3E372C09E1BADA2A03FA /* ScannerFragment.swift */; };
 		7AAD390ED6FC7AE7006497C2 /* Pods_OpenBot.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7061589D8480D4960FF75E85 /* Pods_OpenBot.framework */; };
 		9DF2B487D2E84C13EEC5DA49 /* L10n.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2C14C13C32837A657E727DE /* L10n.swift */; };
+		A1F0036474FA0D295A92E938 /* LineFollowerState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F03F732EFEFAB6715586E9 /* LineFollowerState.swift */; };
+		A1F003CA45881B0736456BA6 /* LineColorDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F01D09EBF75A88FBDD51A1 /* LineColorDialog.swift */; };
+		A1F0049B2A86D86361C06592 /* MotorCommandLimiterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0A29399CBCB1B5DD6EA39 /* MotorCommandLimiterTests.swift */; };
+		A1F00CF16D44D71DB565DF12 /* LineFollowerSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F007D3A64242A679754CD0 /* LineFollowerSettingsView.swift */; };
+		A1F01D45AAE63809A13A82CE /* ColorPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F054E3D5146ECE75069795 /* ColorPickerView.swift */; };
+		A1F03074D4D21F987C556473 /* MotorCommandLimiter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0C92D41A8C609CD98B25F /* MotorCommandLimiter.swift */; };
+		A1F030E115FE7E1CE6634FCC /* HsvRangeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F09D15466B85E0235D98AC /* HsvRangeTests.swift */; };
+		A1F03275A98C6B8F3715D764 /* LineFollowerController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F058F8BD08674E7FEA45D2 /* LineFollowerController.swift */; };
+		A1F038AEA1B4F6ACD80E8E7F /* HsvRange.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0BD46862C8BBF6D8CC2F5 /* HsvRange.swift */; };
+		A1F03C216486036378206C98 /* PreviewMapperTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F09C8B656FE81A262B634A /* PreviewMapperTests.swift */; };
+		A1F06418C951E36E59800E02 /* LineFramePipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0FD95DE0A8090AAFAE6DD /* LineFramePipeline.swift */; };
+		A1F06443422219297B5036D4 /* LineDetectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F05C3C4427E17E1BCC290B /* LineDetectorTests.swift */; };
+		A1F065D84273F6E29F85FFB5 /* PreviewMapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0803ADED437AEB1652355 /* PreviewMapper.swift */; };
+		A1F0680008A3F408B9F17FD5 /* LineFollowerTiming.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0D1C2CF88B010DC08D11E /* LineFollowerTiming.swift */; };
+		A1F0ADE98B212FC03AC5FC0C /* LineFollowerFragment.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0A5410A30486792D0C678 /* LineFollowerFragment.swift */; };
+		A1F0B1C2D3E4F5061728394B /* PathTracer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0B1C2D3E4F5061728394A /* PathTracer.swift */; };
+		A1F0B1C2D3E4F5061728394D /* TrackSimulator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0B1C2D3E4F5061728394C /* TrackSimulator.swift */; };
+		A1F0B1C2D3E4F5061728394F /* LineFollowerDriveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0B1C2D3E4F5061728394E /* LineFollowerDriveTests.swift */; };
+		A1F0B22D2BB35D625834DEC0 /* ColorPresetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0CA15FC5ECD94A6CB79E8 /* ColorPresetTests.swift */; };
+		A1F0C7E14A75201068102B2E /* LineFollowerSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F08066349C1FF410134CD2 /* LineFollowerSettings.swift */; };
+		A1F0CA21027E642771267A8F /* LineFollowerControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0799739A7E4D4EBAFB1C8 /* LineFollowerControllerTests.swift */; };
+		A1F0CBF0EB7B9587B6D8FA3A /* LineFollowerSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F06584C4A9B4D1EA2C729C /* LineFollowerSettingsTests.swift */; };
+		A1F0CC29152926C5DB389F5B /* LineOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F06730EDC66982485FBE74 /* LineOverlayView.swift */; };
+		A1F0D1E2F3A4B5C6D7E8F901 /* LineCalibration.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0D1E2F3A4B5C6D7E8F900 /* LineCalibration.swift */; };
+		A1F0D1E2F3A4B5C6D7E8F903 /* LineCalibrationCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0D1E2F3A4B5C6D7E8F902 /* LineCalibrationCard.swift */; };
+		A1F0D1E2F3A4B5C6D7E8F905 /* LineCalibrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0D1E2F3A4B5C6D7E8F904 /* LineCalibrationTests.swift */; };
+		A1F0DF9F3467960DDA42907E /* LineDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F017764780455ACC66D253 /* LineDetector.swift */; };
+		A1F0F067FD942B5CF7806EE2 /* ColorPreset.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F027AF8EFA66CABF0184C6 /* ColorPreset.swift */; };
 		BF9BAED828AF94A800EF3E48 /* GameController.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BF9BAED728AF94A800EF3E48 /* GameController.framework */; };
 		C3CCC7125418B1718A485429 /* hi.lproj in Resources */ = {isa = PBXBuildFile; fileRef = 04AF5D31F658D5CC10BFA475 /* hi.lproj */; };
 		C7C5AF4374229CEA7D31D489 /* ko.lproj in Resources */ = {isa = PBXBuildFile; fileRef = 68C567D4A10DB39305F83C5E /* ko.lproj */; };
@@ -305,6 +333,34 @@
 		727D3F45A25D4C4A8A309FFC /* AdaptiveLayoutHelper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = AdaptiveLayoutHelper.swift; path = Adaptive/AdaptiveLayoutHelper.swift; sourceTree = "<group>"; };
 		727D3F48BB4398A5788D746E /* UIDeviceExtension.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = UIDeviceExtension.swift; path = extensions/UIDeviceExtension.swift; sourceTree = "<group>"; };
 		727D3F5FE3F054BE4FA52191 /* timestamp.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = timestamp.swift; sourceTree = "<group>"; };
+		A1F007D3A64242A679754CD0 /* LineFollowerSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineFollowerSettingsView.swift; sourceTree = "<group>"; };
+		A1F017764780455ACC66D253 /* LineDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineDetector.swift; sourceTree = "<group>"; };
+		A1F01D09EBF75A88FBDD51A1 /* LineColorDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineColorDialog.swift; sourceTree = "<group>"; };
+		A1F027AF8EFA66CABF0184C6 /* ColorPreset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorPreset.swift; sourceTree = "<group>"; };
+		A1F03F732EFEFAB6715586E9 /* LineFollowerState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineFollowerState.swift; sourceTree = "<group>"; };
+		A1F054E3D5146ECE75069795 /* ColorPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorPickerView.swift; sourceTree = "<group>"; };
+		A1F058F8BD08674E7FEA45D2 /* LineFollowerController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineFollowerController.swift; sourceTree = "<group>"; };
+		A1F05C3C4427E17E1BCC290B /* LineDetectorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineDetectorTests.swift; sourceTree = "<group>"; };
+		A1F06584C4A9B4D1EA2C729C /* LineFollowerSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineFollowerSettingsTests.swift; sourceTree = "<group>"; };
+		A1F06730EDC66982485FBE74 /* LineOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineOverlayView.swift; sourceTree = "<group>"; };
+		A1F0799739A7E4D4EBAFB1C8 /* LineFollowerControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineFollowerControllerTests.swift; sourceTree = "<group>"; };
+		A1F0803ADED437AEB1652355 /* PreviewMapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewMapper.swift; sourceTree = "<group>"; };
+		A1F08066349C1FF410134CD2 /* LineFollowerSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineFollowerSettings.swift; sourceTree = "<group>"; };
+		A1F09C8B656FE81A262B634A /* PreviewMapperTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewMapperTests.swift; sourceTree = "<group>"; };
+		A1F09D15466B85E0235D98AC /* HsvRangeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HsvRangeTests.swift; sourceTree = "<group>"; };
+		A1F0A29399CBCB1B5DD6EA39 /* MotorCommandLimiterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotorCommandLimiterTests.swift; sourceTree = "<group>"; };
+		A1F0A5410A30486792D0C678 /* LineFollowerFragment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineFollowerFragment.swift; sourceTree = "<group>"; };
+		A1F0B1C2D3E4F5061728394A /* PathTracer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PathTracer.swift; sourceTree = "<group>"; };
+		A1F0B1C2D3E4F5061728394C /* TrackSimulator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackSimulator.swift; sourceTree = "<group>"; };
+		A1F0B1C2D3E4F5061728394E /* LineFollowerDriveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineFollowerDriveTests.swift; sourceTree = "<group>"; };
+		A1F0BD46862C8BBF6D8CC2F5 /* HsvRange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HsvRange.swift; sourceTree = "<group>"; };
+		A1F0C92D41A8C609CD98B25F /* MotorCommandLimiter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotorCommandLimiter.swift; sourceTree = "<group>"; };
+		A1F0CA15FC5ECD94A6CB79E8 /* ColorPresetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorPresetTests.swift; sourceTree = "<group>"; };
+		A1F0D1C2CF88B010DC08D11E /* LineFollowerTiming.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineFollowerTiming.swift; sourceTree = "<group>"; };
+		A1F0D1E2F3A4B5C6D7E8F900 /* LineCalibration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineCalibration.swift; sourceTree = "<group>"; };
+		A1F0D1E2F3A4B5C6D7E8F902 /* LineCalibrationCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineCalibrationCard.swift; sourceTree = "<group>"; };
+		A1F0D1E2F3A4B5C6D7E8F904 /* LineCalibrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineCalibrationTests.swift; sourceTree = "<group>"; };
+		A1F0FD95DE0A8090AAFAE6DD /* LineFramePipeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineFramePipeline.swift; sourceTree = "<group>"; };
 		B0C497FCA3C570745DDC0A3D /* Pods-OpenBot.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-OpenBot.release.xcconfig"; path = "Target Support Files/Pods-OpenBot/Pods-OpenBot.release.xcconfig"; sourceTree = "<group>"; };
 		BB8946D47143268197073454 /* Pods-OpenBotTests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-OpenBotTests.debug.xcconfig"; path = "Target Support Files/Pods-OpenBotTests/Pods-OpenBotTests.debug.xcconfig"; sourceTree = "<group>"; };
 		BF9BAED728AF94A800EF3E48 /* GameController.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = GameController.framework; path = System/Library/Frameworks/GameController.framework; sourceTree = SDKROOT; };
@@ -366,6 +422,7 @@
 			isa = PBXGroup;
 			children = (
 				4FEF499CF4ACA43C440075A0 /* OpenBotTests.swift */,
+				A1F0B61408B80DB895A65059 /* LineFollower */,
 			);
 			path = OpenBotTests;
 			sourceTree = "<group>";
@@ -577,6 +634,7 @@
 				66AC71F829B885410022108A /* GameView */,
 				66AC71FA29B885410022108A /* Autopilot */,
 				66AC71FD29B885410022108A /* ObjectTracking */,
+				A1F09FC73CEB12DA57F62D33 /* LineFollower */,
 				66AC720029B885410022108A /* FreeRoam */,
 				727D3E7CACC6AC0539AC7BC4 /* Profile */,
 				727D3F1F46201738BE703091 /* Project */,
@@ -815,6 +873,56 @@
 			path = Project;
 			sourceTree = "<group>";
 		};
+		A1F04CBB57ABF35247C76EEE /* Logic */ = {
+			isa = PBXGroup;
+			children = (
+				A1F027AF8EFA66CABF0184C6 /* ColorPreset.swift */,
+				A1F0BD46862C8BBF6D8CC2F5 /* HsvRange.swift */,
+				A1F0D1E2F3A4B5C6D7E8F900 /* LineCalibration.swift */,
+				A1F017764780455ACC66D253 /* LineDetector.swift */,
+				A1F0B1C2D3E4F5061728394A /* PathTracer.swift */,
+				A1F058F8BD08674E7FEA45D2 /* LineFollowerController.swift */,
+				A1F08066349C1FF410134CD2 /* LineFollowerSettings.swift */,
+				A1F03F732EFEFAB6715586E9 /* LineFollowerState.swift */,
+				A1F0C92D41A8C609CD98B25F /* MotorCommandLimiter.swift */,
+				A1F0803ADED437AEB1652355 /* PreviewMapper.swift */,
+			);
+			path = Logic;
+			sourceTree = "<group>";
+		};
+		A1F09FC73CEB12DA57F62D33 /* LineFollower */ = {
+			isa = PBXGroup;
+			children = (
+				A1F04CBB57ABF35247C76EEE /* Logic */,
+				A1F054E3D5146ECE75069795 /* ColorPickerView.swift */,
+				A1F0D1E2F3A4B5C6D7E8F902 /* LineCalibrationCard.swift */,
+				A1F01D09EBF75A88FBDD51A1 /* LineColorDialog.swift */,
+				A1F0A5410A30486792D0C678 /* LineFollowerFragment.swift */,
+				A1F007D3A64242A679754CD0 /* LineFollowerSettingsView.swift */,
+				A1F0D1C2CF88B010DC08D11E /* LineFollowerTiming.swift */,
+				A1F0FD95DE0A8090AAFAE6DD /* LineFramePipeline.swift */,
+				A1F06730EDC66982485FBE74 /* LineOverlayView.swift */,
+			);
+			path = LineFollower;
+			sourceTree = "<group>";
+		};
+		A1F0B61408B80DB895A65059 /* LineFollower */ = {
+			isa = PBXGroup;
+			children = (
+				A1F0CA15FC5ECD94A6CB79E8 /* ColorPresetTests.swift */,
+				A1F09D15466B85E0235D98AC /* HsvRangeTests.swift */,
+				A1F0D1E2F3A4B5C6D7E8F904 /* LineCalibrationTests.swift */,
+				A1F05C3C4427E17E1BCC290B /* LineDetectorTests.swift */,
+				A1F0B1C2D3E4F5061728394C /* TrackSimulator.swift */,
+				A1F0799739A7E4D4EBAFB1C8 /* LineFollowerControllerTests.swift */,
+				A1F0B1C2D3E4F5061728394E /* LineFollowerDriveTests.swift */,
+				A1F06584C4A9B4D1EA2C729C /* LineFollowerSettingsTests.swift */,
+				A1F0A29399CBCB1B5DD6EA39 /* MotorCommandLimiterTests.swift */,
+				A1F09C8B656FE81A262B634A /* PreviewMapperTests.swift */,
+			);
+			path = LineFollower;
+			sourceTree = "<group>";
+		};
 		BF9BAED628AF94A800EF3E48 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
@@ -990,6 +1098,7 @@
 			inputPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-OpenBot/Pods-OpenBot-frameworks.sh",
 				"${BUILT_PRODUCTS_DIR}/AppAuth/AppAuth.framework",
+				"${BUILT_PRODUCTS_DIR}/AppCheckCore/AppCheckCore.framework",
 				"${BUILT_PRODUCTS_DIR}/BoringSSL-GRPC/openssl_grpc.framework",
 				"${BUILT_PRODUCTS_DIR}/DropDown/DropDown.framework",
 				"${BUILT_PRODUCTS_DIR}/FirebaseAppCheckInterop/FirebaseAppCheckInterop.framework",
@@ -1011,6 +1120,7 @@
 				"${BUILT_PRODUCTS_DIR}/GoogleUtilities/GoogleUtilities.framework",
 				"${PODS_ROOT}/GoogleWebRTC/Frameworks/frameworks/WebRTC.framework",
 				"${BUILT_PRODUCTS_DIR}/PromisesObjC/FBLPromises.framework",
+				"${BUILT_PRODUCTS_DIR}/PromisesSwift/Promises.framework",
 				"${BUILT_PRODUCTS_DIR}/RecaptchaInterop/RecaptchaInterop.framework",
 				"${BUILT_PRODUCTS_DIR}/Starscream/Starscream.framework",
 				"${BUILT_PRODUCTS_DIR}/ZIPFoundation/ZIPFoundation.framework",
@@ -1023,6 +1133,7 @@
 			name = "[CP] Embed Pods Frameworks";
 			outputPaths = (
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/AppAuth.framework",
+				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/AppCheckCore.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/openssl_grpc.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/DropDown.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/FirebaseAppCheckInterop.framework",
@@ -1044,6 +1155,7 @@
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/GoogleUtilities.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/WebRTC.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/FBLPromises.framework",
+				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/Promises.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/RecaptchaInterop.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/Starscream.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/ZIPFoundation.framework",
@@ -1090,6 +1202,7 @@
 			inputPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-OpenBot-OpenBotUITests/Pods-OpenBot-OpenBotUITests-frameworks.sh",
 				"${BUILT_PRODUCTS_DIR}/AppAuth/AppAuth.framework",
+				"${BUILT_PRODUCTS_DIR}/AppCheckCore/AppCheckCore.framework",
 				"${BUILT_PRODUCTS_DIR}/BoringSSL-GRPC/openssl_grpc.framework",
 				"${BUILT_PRODUCTS_DIR}/DropDown/DropDown.framework",
 				"${BUILT_PRODUCTS_DIR}/FirebaseAppCheckInterop/FirebaseAppCheckInterop.framework",
@@ -1111,6 +1224,7 @@
 				"${BUILT_PRODUCTS_DIR}/GoogleUtilities/GoogleUtilities.framework",
 				"${PODS_ROOT}/GoogleWebRTC/Frameworks/frameworks/WebRTC.framework",
 				"${BUILT_PRODUCTS_DIR}/PromisesObjC/FBLPromises.framework",
+				"${BUILT_PRODUCTS_DIR}/PromisesSwift/Promises.framework",
 				"${BUILT_PRODUCTS_DIR}/RecaptchaInterop/RecaptchaInterop.framework",
 				"${BUILT_PRODUCTS_DIR}/Starscream/Starscream.framework",
 				"${BUILT_PRODUCTS_DIR}/ZIPFoundation/ZIPFoundation.framework",
@@ -1123,6 +1237,7 @@
 			name = "[CP] Embed Pods Frameworks";
 			outputPaths = (
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/AppAuth.framework",
+				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/AppCheckCore.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/openssl_grpc.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/DropDown.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/FirebaseAppCheckInterop.framework",
@@ -1144,6 +1259,7 @@
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/GoogleUtilities.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/WebRTC.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/FBLPromises.framework",
+				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/Promises.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/RecaptchaInterop.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/Starscream.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/ZIPFoundation.framework",
@@ -1287,6 +1403,24 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1F01D45AAE63809A13A82CE /* ColorPickerView.swift in Sources */,
+				A1F0D1E2F3A4B5C6D7E8F903 /* LineCalibrationCard.swift in Sources */,
+				A1F003CA45881B0736456BA6 /* LineColorDialog.swift in Sources */,
+				A1F0ADE98B212FC03AC5FC0C /* LineFollowerFragment.swift in Sources */,
+				A1F00CF16D44D71DB565DF12 /* LineFollowerSettingsView.swift in Sources */,
+				A1F0680008A3F408B9F17FD5 /* LineFollowerTiming.swift in Sources */,
+				A1F06418C951E36E59800E02 /* LineFramePipeline.swift in Sources */,
+				A1F0CC29152926C5DB389F5B /* LineOverlayView.swift in Sources */,
+				A1F0F067FD942B5CF7806EE2 /* ColorPreset.swift in Sources */,
+				A1F038AEA1B4F6ACD80E8E7F /* HsvRange.swift in Sources */,
+				A1F0D1E2F3A4B5C6D7E8F901 /* LineCalibration.swift in Sources */,
+				A1F0DF9F3467960DDA42907E /* LineDetector.swift in Sources */,
+				A1F0B1C2D3E4F5061728394B /* PathTracer.swift in Sources */,
+				A1F03275A98C6B8F3715D764 /* LineFollowerController.swift in Sources */,
+				A1F0C7E14A75201068102B2E /* LineFollowerSettings.swift in Sources */,
+				A1F0036474FA0D295A92E938 /* LineFollowerState.swift in Sources */,
+				A1F03074D4D21F987C556473 /* MotorCommandLimiter.swift in Sources */,
+				A1F065D84273F6E29F85FFB5 /* PreviewMapper.swift in Sources */,
 				4FEF4DC031698B6DEEB01AEB /* AppDelegate.swift in Sources */,
 				66AC721029B885410022108A /* BluetoothTable.swift in Sources */,
 				4FEF4F78919CCCC28C418C5B /* SceneDelegate.swift in Sources */,
@@ -1410,6 +1544,16 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1F0B22D2BB35D625834DEC0 /* ColorPresetTests.swift in Sources */,
+				A1F030E115FE7E1CE6634FCC /* HsvRangeTests.swift in Sources */,
+				A1F0D1E2F3A4B5C6D7E8F905 /* LineCalibrationTests.swift in Sources */,
+				A1F06443422219297B5036D4 /* LineDetectorTests.swift in Sources */,
+				A1F0B1C2D3E4F5061728394D /* TrackSimulator.swift in Sources */,
+				A1F0CA21027E642771267A8F /* LineFollowerControllerTests.swift in Sources */,
+				A1F0B1C2D3E4F5061728394F /* LineFollowerDriveTests.swift in Sources */,
+				A1F0CBF0EB7B9587B6D8FA3A /* LineFollowerSettingsTests.swift in Sources */,
+				A1F0049B2A86D86361C06592 /* MotorCommandLimiterTests.swift in Sources */,
+				A1F03C216486036378206C98 /* PreviewMapperTests.swift in Sources */,
 				4FEF442F6DF5C31D0EE4FE2B /* OpenBotTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1457,10 +1601,12 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 743KKCATL4;
+				DEVELOPMENT_TEAM = P75WRN6573;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = OpenBot/Info.plist;
+				INFOPLIST_KEY_GCSupportsControllerUserInteraction = YES;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "allow bluetooth for OpenBot";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Allow Camera for Free Roam Mode";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Allow local Network for controller";
@@ -1502,10 +1648,12 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 743KKCATL4;
+				DEVELOPMENT_TEAM = P75WRN6573;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = OpenBot/Info.plist;
+				INFOPLIST_KEY_GCSupportsControllerUserInteraction = YES;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "allow bluetooth for OpenBot";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Allow Camera for Free Roam Mode";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Allow local Network for controller";

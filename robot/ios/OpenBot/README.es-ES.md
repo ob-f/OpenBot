@@ -182,6 +182,10 @@ Interfaz de usuario simple para rastrear objetos de 80 clases diferentes. Una br
 - **Hilos**: número de hilos (solo importa si el dispositivo elegido es la CPU).
 - **Control**: controlador, modo de conducción y velocidad ajustan el robot como se describe en la [sección de control](#control).
 
+### Seguidor de Línea
+
+Sigue una línea en el suelo con la cámara del teléfono; no necesita un modelo de IA. Monta el teléfono mirando hacia delante y un poco hacia abajo. Elige el color de la línea, o `Personalizado` y escribe sus valores de rojo, verde y azul (0-255). Si la línea no se detecta bien, toca `Calibrar` y luego, en la imagen de la cámara, la línea y después el suelo: la app fija el límite entre ambos y lo guarda para ese color. Calibra de nuevo si cambian la luz o el suelo. Pon el robot sobre la línea y activa el `Modo Automático`; desactívalo para pararlo, y conducir con la app del mando toma el control. El robot busca la línea en la franja que se muestra cerca de la parte inferior de la imagen y gira hacia ella; el trazo verde muestra la línea que ve. El panel de ajustes baja cuando el robot arranca, para que se vea la línea. Si pierde la línea, gira hacia el lado donde la vio por última vez. Se para cuando la línea termina, la cámara se bloquea, la tasa de imágenes es demasiado baja o se pierde la conexión. `Velocidad` cambia entre Lento, Normal y Rápido con el robot parado: súbela si el robot no se mueve, bájala si se sale de la línea en las curvas. El robot frena en las curvas y gira con la misma potencia en todas las velocidades. Puede perder las esquinas muy agudas; el camión RC necesita curvas amplias porque no puede girar en poco espacio.
+
 ### Gestión de Modelos
 
 Todos los modelos están cuantizados para un mejor rendimiento en dispositivos integrados. Ten en cuenta que los modelos con mayor resolución de entrada pueden ser mejores para objetos más pequeños a pesar de un mAP más bajo.

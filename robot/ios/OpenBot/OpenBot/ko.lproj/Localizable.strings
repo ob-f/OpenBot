@@ -213,6 +213,45 @@
 /* Sign-in without the project's Firebase configuration */
 "firebaseNotConfigured" = "이 빌드에는 Google 로그인이 설정되어 있지 않습니다. 프로젝트의 Firebase 구성(GoogleService-Info.plist)이 필요합니다.";
 
+/* Line Follower */
+"LineFollower" = "라인 추종";
+"lineFollowerLineColour" = "선 색상";
+"lineFollowerCalibrate" = "보정";
+"lineFollowerCalibrateTapLine" = "1/2: 선을 탭하세요";
+"lineFollowerCalibrateTapFloor" = "2/2: 바닥을 탭하세요";
+"lineFollowerCalibrateTooAlike" = "선과 바닥이 너무 비슷합니다. 선을 다시 탭하세요.";
+"lineFollowerCalibrateDone" = "저장했습니다. 초록색 경로가 선을 따라가야 합니다.";
+"lineFollowerLatency" = "지연";
+"lineFollowerCoverage" = "커버리지";
+"lineFollowerResolution" = "해상도";
+"lineFollowerCustomTitle" = "사용자 선 색상 (RGB, 0-255)";
+"lineFollowerRed" = "빨강";
+"lineFollowerGreen" = "초록";
+"lineFollowerBlue" = "파랑";
+"lineFollowerConnectFirst" = "먼저 로봇을 연결하세요 (Bluetooth)";
+"lineFollowerCameraNotReady" = "카메라 화면을 기다리세요";
+"lineFollowerStateIdle" = "카메라 대기 중";
+"lineFollowerStateReady" = "준비됨";
+"lineFollowerStateTracking" = "선을 따라가는 중";
+"lineFollowerStateSearching" = "선을 찾으려고 회전 중";
+"lineFollowerStateStopped" = "정지됨";
+"lineFollowerStateError" = "오류";
+"lineFollowerReasonUser" = "사용자가 정지함";
+"lineFollowerReasonPaused" = "일시정지됨";
+"lineFollowerReasonLineEnded" = "선이 끝남";
+"lineFollowerReasonCamera" = "카메라가 영상을 보내지 않음";
+"lineFollowerReasonConnection" = "로봇 연결이 끊어짐";
+"lineFollowerReasonLowFps" = "휴대폰이 너무 느림 (5 fps 미만)";
+"lineFollowerReasonManual" = "수동 조종으로 전환됨";
+"lineFollowerReasonError" = "문제가 발생했습니다";
+"lineFollowerColourBlack" = "검정";
+"lineFollowerColourWhite" = "흰색";
+"lineFollowerColourRed" = "빨강";
+"lineFollowerColourGreen" = "초록";
+"lineFollowerColourBlue" = "파랑";
+"lineFollowerColourYellow" = "노랑";
+"lineFollowerColourCustom" = "사용자 지정";
+
 /* Object detection when the model file does not match its selected class */
 "modelClassMismatch" = "이 모델은 선택한 클래스와 맞지 않습니다. 모델 관리에서 올바른 클래스를 선택하세요.";
 

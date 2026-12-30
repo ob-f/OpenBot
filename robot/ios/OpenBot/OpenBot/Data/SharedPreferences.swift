@@ -149,4 +149,28 @@ public class SharedPreferencesManager {
         // Default IP. Replace it with your own server IP address in Settings.
         return userDefaults.string(forKey: web_signaling_server_url) ?? "ws://192.168.1.40:8080/ws"
     }
+
+    private let lineFollowerPreset = "LINE_FOLLOWER_PRESET"
+    private let lineFollowerCustomRgb = "LINE_FOLLOWER_CUSTOM_RGB"
+    // One per colour, followed by its name.
+    private let lineFollowerCalibration = "LINE_FOLLOWER_CALIBRATION_"
+
+    func getLineFollowerSettings() -> LineFollowerSettings {
+        let s = LineFollowerSettings()
+        s.preset = ColorPreset.fromName(userDefaults.string(forKey: lineFollowerPreset))
+        s.customRgb = userDefaults.object(forKey: lineFollowerCustomRgb) as? Int ?? s.customRgb
+        for preset in ColorPreset.allCases {
+            s.calibrated[preset] = HsvRange.fromText(userDefaults.string(forKey: lineFollowerCalibration + preset.rawValue))
+        }
+        return s
+    }
+
+    func setLineFollowerSettings(_ s: LineFollowerSettings) {
+        userDefaults.set(s.preset.rawValue, forKey: lineFollowerPreset)
+        userDefaults.set(s.customRgb, forKey: lineFollowerCustomRgb)
+        for preset in ColorPreset.allCases {
+            // Nil removes it.
+            userDefaults.set(s.calibrated[preset]?.toText(), forKey: lineFollowerCalibration + preset.rawValue)
+        }
+    }
 }

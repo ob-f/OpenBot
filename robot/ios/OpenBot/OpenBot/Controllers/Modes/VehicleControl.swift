@@ -238,6 +238,17 @@ class VehicleControl: UIView {
         speedInRpm.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -52).isActive = true
     }
 
+    /// Locks and fades the buttons during a line follower run.
+    func setLocked(_ locked: Bool) {
+        isButtonEnable = !locked
+        let buttons = subviews.compactMap { $0 as? UIButton }
+        for (i, button) in buttons.enumerated() {
+            button.alpha = locked ? 0.4 : 1
+            // Older buttons lie under the newest one and would show through.
+            button.isHidden = locked && buttons[(i + 1)...].contains { $0.frame == button.frame }
+        }
+    }
+
     /// function to toggle the auto mode.
     @objc func toggleAutoMode(_ notification: Notification) {
         isButtonEnable = !isButtonEnable
@@ -296,6 +307,7 @@ class VehicleControl: UIView {
 
     /// function to update the drive modes.
     @objc func updateDrive(_ notification: Notification) {
+        if gameController.modesLocked { return }
         updateDriveMode(self)
         audioPlayer.playDriveMode(driveMode: driveMode);
     }

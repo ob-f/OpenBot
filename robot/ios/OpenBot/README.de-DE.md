@@ -178,6 +178,10 @@ Einfache Benutzeroberfläche zur Verfolgung von Objekten aus 80 verschiedenen Kl
 - **Threads**: Anzahl der Threads (wirkt sich nur aus, wenn als Gerät die CPU gewählt ist).
 - **Steuerung**: Controller, Fahrmodus und Geschwindigkeit stellen den Roboter ein, wie im [Abschnitt Steuerung](#steuerung) beschrieben.
 
+### Linienfolger
+
+Folgt einer Linie auf dem Boden mit der Handykamera; kein KI-Modell nötig. Montiere das Handy nach vorne und etwas nach unten blickend. Wähle die Linienfarbe oder `Eigene` und gib Rot-, Grün- und Blauwert (0-255) ein. Wird die Linie schlecht erkannt, tippe auf `Kalibrieren` und dann im Kamerabild erst auf die Linie, dann auf den Boden: Die App setzt die Grenze dazwischen und speichert sie für diese Farbe. Kalibriere neu, wenn sich Licht oder Boden ändern. Stelle den Roboter auf die Linie und schalte den `Automodus` ein; ausschalten hält ihn an, und Fahren mit der Controller-App übernimmt die Steuerung. Der Roboter sucht die Linie im angezeigten Streifen nahe dem unteren Bildrand und lenkt zu ihr hin; der grüne Pfad zeigt die erkannte Linie. Das Einstellungsfeld fährt beim Start nach unten, damit die Linie zu sehen ist. Verliert der Roboter die Linie, dreht er sich zu der Seite, auf der er sie zuletzt gesehen hat. Er hält an, wenn die Linie endet, die Kamera hängt, die Bildrate zu niedrig ist oder die Verbindung abbricht. `Geschwindigkeit` wechselt bei stehendem Roboter zwischen Langsam, Normal und Schnell: höher, wenn er nicht losfährt, niedriger, wenn er in Kurven von der Linie abkommt. In Kurven wird er langsamer und dreht bei jedem Tempo mit derselben Kraft. Sehr spitze Ecken kann er verpassen; der RC-Truck braucht weite Kurven, weil er nicht eng wenden kann.
+
 ### Modellverwaltung
 
 Alle Modelle sind quantisiert, um eine bessere Leistung auf eingebetteten Geräten zu erzielen. Beachten Sie, dass Modelle mit größerer Eingangsauflösung trotz niedrigerer mAP besser für kleinere Objekte geeignet sein können.

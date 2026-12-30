@@ -182,6 +182,10 @@ Interface utilisateur simple pour suivre des objets de 80 classes différentes. 
 - **Threads** : nombre de threads à utiliser (ne compte que si l'appareil choisi est le CPU).
 - **Contrôle** : contrôleur, mode de conduite et vitesse règlent le robot comme décrit dans la [section Contrôle](#contrôle).
 
+### Suiveur de Ligne
+
+Suit une ligne au sol avec la caméra du téléphone ; aucun modèle d'IA n'est nécessaire. Fixe le téléphone vers l'avant et un peu vers le bas. Choisis la couleur de la ligne, ou `Personnalisée` et saisis ses valeurs rouge, vert et bleu (0-255). Si la ligne est mal détectée, touche `Calibrer`, puis la ligne et ensuite le sol dans l'image de la caméra : l'application place la limite entre les deux et l'enregistre pour cette couleur. Recalibre si la lumière ou le sol change. Pose le robot sur la ligne et active le `Mode Automatique` ; désactive-le pour l'arrêter, et conduire avec l'application manette prend le contrôle. Le robot cherche la ligne dans la bande affichée près du bas de l'image et se dirige vers elle ; le tracé vert montre la ligne qu'il voit. Le panneau des réglages descend au démarrage du robot pour laisser voir la ligne. S'il perd la ligne, il tourne du côté où il l'a vue en dernier. Il s'arrête quand la ligne se termine, que la caméra se bloque, que la fréquence d'images est trop basse ou que la connexion est perdue. `Vitesse` passe entre Lent, Normal et Rapide quand le robot est arrêté : augmente-la s'il n'avance pas, baisse-la s'il quitte la ligne dans les courbes. Le robot ralentit dans les courbes et tourne avec la même puissance à chaque vitesse. Il peut manquer les virages très aigus ; le camion RC a besoin de courbes larges car il ne peut pas tourner serré.
+
 ### Gestion des Modèles
 
 Tous les modèles sont quantifiés pour de meilleures performances sur les appareils embarqués. Notez que les modèles avec une résolution d'entrée plus grande peuvent être meilleurs pour les petits objets malgré un mAP inférieur.

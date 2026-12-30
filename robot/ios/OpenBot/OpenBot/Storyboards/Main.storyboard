@@ -582,6 +582,21 @@
             </objects>
             <point key="canvasLocation" x="1788" y="-563"/>
         </scene>
+        <!--Line Follower Fragment-->
+        <scene sceneID="Lf1-sc-0Ne">
+            <objects>
+                <viewController storyboardIdentifier="LineFollowerFragment" useStoryboardIdentifierAsRestorationIdentifier="YES" id="Lf2-vc-0Ne" customClass="LineFollowerFragment" customModule="OpenBot" customModuleProvider="target" sceneMemberID="viewController">
+                    <view key="view" contentMode="scaleToFill" id="Lf3-vw-0Ne">
+                        <rect key="frame" x="0.0" y="0.0" width="414" height="896"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <viewLayoutGuide key="safeArea" id="Lf4-sa-0Ne"/>
+                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                    </view>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="Lf5-fr-0Ne" userLabel="First Responder" customClass="UIResponder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="2800" y="-563"/>
+        </scene>
         <!--Navigation Controller-->
         <scene sceneID="P0B-f1-O2o">
             <objects>

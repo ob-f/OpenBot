@@ -213,6 +213,45 @@
 /* Sign-in without the project's Firebase configuration */
 "firebaseNotConfigured" = "El inicio de sesión con Google no está configurado en esta compilación. Necesita la configuración de Firebase del proyecto (GoogleService-Info.plist).";
 
+/* Line Follower */
+"LineFollower" = "Seguidor de línea";
+"lineFollowerLineColour" = "Color de línea";
+"lineFollowerCalibrate" = "Calibrar";
+"lineFollowerCalibrateTapLine" = "1/2: Toca la línea";
+"lineFollowerCalibrateTapFloor" = "2/2: Toca el suelo";
+"lineFollowerCalibrateTooAlike" = "La línea y el suelo se parecen demasiado. Toca la línea otra vez.";
+"lineFollowerCalibrateDone" = "Guardado. El trazo verde debe seguir la línea.";
+"lineFollowerLatency" = "Latencia";
+"lineFollowerCoverage" = "Cobertura";
+"lineFollowerResolution" = "Resolución";
+"lineFollowerCustomTitle" = "Color de línea propio (RGB, 0-255)";
+"lineFollowerRed" = "Rojo";
+"lineFollowerGreen" = "Verde";
+"lineFollowerBlue" = "Azul";
+"lineFollowerConnectFirst" = "Conecta primero el robot (Bluetooth)";
+"lineFollowerCameraNotReady" = "Espera la imagen de la cámara";
+"lineFollowerStateIdle" = "Esperando la cámara";
+"lineFollowerStateReady" = "Listo";
+"lineFollowerStateTracking" = "Siguiendo la línea";
+"lineFollowerStateSearching" = "Girando para buscar la línea";
+"lineFollowerStateStopped" = "Detenido";
+"lineFollowerStateError" = "Error";
+"lineFollowerReasonUser" = "Detenido por el usuario";
+"lineFollowerReasonPaused" = "En pausa";
+"lineFollowerReasonLineEnded" = "Fin de la línea";
+"lineFollowerReasonCamera" = "La cámara dejó de enviar imágenes";
+"lineFollowerReasonConnection" = "Se perdió la conexión con el robot";
+"lineFollowerReasonLowFps" = "Teléfono demasiado lento (menos de 5 fps)";
+"lineFollowerReasonManual" = "El control manual tomó el mando";
+"lineFollowerReasonError" = "Algo salió mal";
+"lineFollowerColourBlack" = "Negro";
+"lineFollowerColourWhite" = "Blanco";
+"lineFollowerColourRed" = "Rojo";
+"lineFollowerColourGreen" = "Verde";
+"lineFollowerColourBlue" = "Azul";
+"lineFollowerColourYellow" = "Amarillo";
+"lineFollowerColourCustom" = "Personalizado";
+
 /* Object detection when the model file does not match its selected class */
 "modelClassMismatch" = "Este modelo no coincide con su clase. Elige la clase correcta en Gestión de modelos.";
 

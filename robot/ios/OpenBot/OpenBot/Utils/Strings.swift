@@ -64,6 +64,45 @@ struct Strings {
     static var confidence: String { L10n.string("confidence") }
     static var dynamicSpeed: String { L10n.string("dynamicSpeed") }
 
+    // Line Follower
+    static var lineFollowerLineColour: String { L10n.string("lineFollowerLineColour") }
+    static var lineFollowerCalibrate: String { L10n.string("lineFollowerCalibrate") }
+    static var lineFollowerCalibrateTapLine: String { L10n.string("lineFollowerCalibrateTapLine") }
+    static var lineFollowerCalibrateTapFloor: String { L10n.string("lineFollowerCalibrateTapFloor") }
+    static var lineFollowerCalibrateTooAlike: String { L10n.string("lineFollowerCalibrateTooAlike") }
+    static var lineFollowerCalibrateDone: String { L10n.string("lineFollowerCalibrateDone") }
+    static var lineFollowerLatency: String { L10n.string("lineFollowerLatency") }
+    static var lineFollowerCoverage: String { L10n.string("lineFollowerCoverage") }
+    static var lineFollowerResolution: String { L10n.string("lineFollowerResolution") }
+    static var lineFollowerCustomTitle: String { L10n.string("lineFollowerCustomTitle") }
+    static var lineFollowerRed: String { L10n.string("lineFollowerRed") }
+    static var lineFollowerGreen: String { L10n.string("lineFollowerGreen") }
+    static var lineFollowerBlue: String { L10n.string("lineFollowerBlue") }
+    static var lineFollowerConnectFirst: String { L10n.string("lineFollowerConnectFirst") }
+    static var lineFollowerCameraNotReady: String { L10n.string("lineFollowerCameraNotReady") }
+    static var lineFollowerStateIdle: String { L10n.string("lineFollowerStateIdle") }
+    static var lineFollowerStateReady: String { L10n.string("lineFollowerStateReady") }
+    static var lineFollowerStateTracking: String { L10n.string("lineFollowerStateTracking") }
+    static var lineFollowerStateSearching: String { L10n.string("lineFollowerStateSearching") }
+    static var lineFollowerStateStopped: String { L10n.string("lineFollowerStateStopped") }
+    static var lineFollowerStateError: String { L10n.string("lineFollowerStateError") }
+    static var lineFollowerReasonUser: String { L10n.string("lineFollowerReasonUser") }
+    static var lineFollowerReasonPaused: String { L10n.string("lineFollowerReasonPaused") }
+    static var lineFollowerReasonLineEnded: String { L10n.string("lineFollowerReasonLineEnded") }
+    static var lineFollowerReasonCamera: String { L10n.string("lineFollowerReasonCamera") }
+    static var lineFollowerReasonConnection: String { L10n.string("lineFollowerReasonConnection") }
+    static var lineFollowerReasonLowFps: String { L10n.string("lineFollowerReasonLowFps") }
+    static var lineFollowerReasonManual: String { L10n.string("lineFollowerReasonManual") }
+    static var lineFollowerReasonError: String { L10n.string("lineFollowerReasonError") }
+    static var LineFollower: String { L10n.string("LineFollower") }
+    static var lineFollowerColourBlack: String { L10n.string("lineFollowerColourBlack") }
+    static var lineFollowerColourWhite: String { L10n.string("lineFollowerColourWhite") }
+    static var lineFollowerColourRed: String { L10n.string("lineFollowerColourRed") }
+    static var lineFollowerColourGreen: String { L10n.string("lineFollowerColourGreen") }
+    static var lineFollowerColourBlue: String { L10n.string("lineFollowerColourBlue") }
+    static var lineFollowerColourYellow: String { L10n.string("lineFollowerColourYellow") }
+    static var lineFollowerColourCustom: String { L10n.string("lineFollowerColourCustom") }
+
     // Settings
     static var camera: String { L10n.string("camera") }
     static var microphone: String { L10n.string("microphone") }
@@ -100,6 +139,7 @@ struct Strings {
     static let ScreenControllerMapping: String = "controllerMapping"
     static let AutopilotFragment: String = "AutopilotFragment"
     static let ObjectTrackingFragment: String = "ObjectTrackingFragment"
+    static let LineFollowerFragment: String = "LineFollowerFragment"
     static let ScreenModelManagement: String = "ScreenModelManagement"
     static let ScreenBottomSheet: String = "ScreenBottomSheet"
     static let ScreenRobotInfo: String = "ScreenRobotInfo"

@@ -213,6 +213,45 @@
 /* Sign-in without the project's Firebase configuration */
 "firebaseNotConfigured" = "此版本未设置 Google 登录。需要项目自己的 Firebase 配置（GoogleService-Info.plist）。";
 
+/* Line Follower */
+"LineFollower" = "循线行驶";
+"lineFollowerLineColour" = "线条颜色";
+"lineFollowerCalibrate" = "校准";
+"lineFollowerCalibrateTapLine" = "1/2：点按线条";
+"lineFollowerCalibrateTapFloor" = "2/2：点按地面";
+"lineFollowerCalibrateTooAlike" = "线条和地面太相似，请重新点按线条。";
+"lineFollowerCalibrateDone" = "已保存。绿色路径应沿着线条。";
+"lineFollowerLatency" = "延迟";
+"lineFollowerCoverage" = "覆盖率";
+"lineFollowerResolution" = "分辨率";
+"lineFollowerCustomTitle" = "自定义线条颜色（RGB，0-255）";
+"lineFollowerRed" = "红";
+"lineFollowerGreen" = "绿";
+"lineFollowerBlue" = "蓝";
+"lineFollowerConnectFirst" = "请先连接机器人（蓝牙）";
+"lineFollowerCameraNotReady" = "请等待相机画面";
+"lineFollowerStateIdle" = "等待相机";
+"lineFollowerStateReady" = "就绪";
+"lineFollowerStateTracking" = "正在循线";
+"lineFollowerStateSearching" = "正在原地转向寻找线条";
+"lineFollowerStateStopped" = "已停止";
+"lineFollowerStateError" = "错误";
+"lineFollowerReasonUser" = "用户已停止";
+"lineFollowerReasonPaused" = "已暂停";
+"lineFollowerReasonLineEnded" = "线条结束";
+"lineFollowerReasonCamera" = "相机已停止发送画面";
+"lineFollowerReasonConnection" = "与机器人的连接已断开";
+"lineFollowerReasonLowFps" = "手机太慢（低于 5 fps）";
+"lineFollowerReasonManual" = "已切换为手动驾驶";
+"lineFollowerReasonError" = "出现问题";
+"lineFollowerColourBlack" = "黑色";
+"lineFollowerColourWhite" = "白色";
+"lineFollowerColourRed" = "红色";
+"lineFollowerColourGreen" = "绿色";
+"lineFollowerColourBlue" = "蓝色";
+"lineFollowerColourYellow" = "黄色";
+"lineFollowerColourCustom" = "自定义";
+
 /* Object detection when the model file does not match its selected class */
 "modelClassMismatch" = "此模型与其类别不匹配。请在模型管理中为它选择正确的类别。";
 
