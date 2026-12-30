@@ -44,6 +44,8 @@ import org.openbot.app.robot.utils.PermissionUtils;
 import org.openbot.app.robot.vehicle.Control;
 
 public class LineFollowerFragment extends CameraFragment {
+  // Largest motor command of the robot.
+  private static final double FULL_POWER = 255;
   // Portrait order; CameraFragment swaps it in landscape.
   private static final Size ANALYSIS_SIZE = new Size(180, 320);
   private static final long UI_UPDATE_INTERVAL_MS = 500;
@@ -78,6 +80,8 @@ public class LineFollowerFragment extends CameraFragment {
   private final Object driveLock = new Object();
   private final LineFollowerController controller = new LineFollowerController();
   private final MotorCommandLimiter limiter = new MotorCommandLimiter();
+  // Forward speed of this run, as a share of full power.
+  private double runSpeed;
 
   // Camera thread state, guarded by frameLock.
   private final Object frameLock = new Object();
@@ -258,6 +262,11 @@ public class LineFollowerFragment extends CameraFragment {
       lowFpsSinceMs = 0;
       controller.setCarSteering("RC_CAR".equals(vehicle.getVehicleType()));
       started = controller.start();
+      if (started) {
+        runSpeed = preferencesManager.getSpeedMode() / FULL_POWER;
+        // The slow mode would leave too little power to turn.
+        vehicle.setSpeedMultiplier((int) FULL_POWER);
+      }
     }
     if (!started) {
       toast(R.string.line_follower_camera_not_ready);
@@ -278,6 +287,7 @@ public class LineFollowerFragment extends CameraFragment {
       wasRunning = controller.getState().isRunning();
       controller.stop(reason);
       if (reason != StopReason.MANUAL_OVERRIDE) sendStop();
+      else vehicle.setSpeedMultiplier(preferencesManager.getSpeedMode());
     }
     if (wasRunning) emitNetworkStatus(false);
     updateStateUi();
@@ -286,6 +296,7 @@ public class LineFollowerFragment extends CameraFragment {
   // Caller holds driveLock.
   private void sendStop() {
     limiter.reset();
+    vehicle.setSpeedMultiplier(preferencesManager.getSpeedMode());
     vehicle.setControl(0, 0);
     showMotorValues();
   }
@@ -323,7 +334,10 @@ public class LineFollowerFragment extends CameraFragment {
             && (Math.abs(c.getLeft()) > MANUAL_OVERRIDE_MIN
                 || Math.abs(c.getRight()) > MANUAL_OVERRIDE_MIN);
     if (moving && controller.getState().isRunning()) {
-      mainHandler.post(() -> stopRobot(StopReason.MANUAL_OVERRIDE));
+      stopRobot(StopReason.MANUAL_OVERRIDE);
+      // Again, now at the chosen speed.
+      vehicle.setControl(c);
+      showMotorValues();
     }
   }
 
@@ -793,8 +807,7 @@ public class LineFollowerFragment extends CameraFragment {
       if (!before.isRunning() || !tooSlow) lowFpsSinceMs = 0;
       else if (lowFpsSinceMs == 0) lowFpsSinceMs = now;
       else if (now - lowFpsSinceMs >= LOW_FPS_STOP_MS) controller.stop(StopReason.LOW_FPS);
-      // The vehicle scales this by the speed mode.
-      Control command = controller.onFrame(position, tooSlow ? 0 : 1, now);
+      Control command = controller.onFrame(position, tooSlow ? 0 : runSpeed, now);
       LineFollowerState after = controller.getState();
       if (after.isRunning()) {
         if (limiter.shouldSend(command.getLeft(), command.getRight(), now)) {

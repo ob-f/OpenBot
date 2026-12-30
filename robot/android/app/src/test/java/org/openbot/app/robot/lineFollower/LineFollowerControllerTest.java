@@ -11,6 +11,7 @@ import org.openbot.app.robot.vehicle.Control;
 public class LineFollowerControllerTest {
   private static final double LOST = Double.NaN;
   private static final double SPEED = 0.5;
+  private static final double TURN = LineFollowerController.TURN_POWER;
 
   private final LineFollowerController controller = new LineFollowerController();
 
@@ -41,12 +42,27 @@ public class LineFollowerControllerTest {
   }
 
   @Test
-  public void innerWheel_slowsThenRunsBackwards() {
+  public void offCentreLine_slowsAndTurns() {
     start();
-    assertWheels(SPEED, SPEED * 0.76, steady(0.2, 0));
-    assertWheels(SPEED * 0.76, SPEED, steady(-0.2, 100));
-    assertWheels(SPEED, -SPEED, steady(1, 200));
-    assertWheels(-SPEED, SPEED, steady(-1, 300));
+    assertWheels(SPEED / 2 + TURN / 2, SPEED / 2 - TURN / 2, steady(0.5, 0));
+    assertWheels(SPEED / 2 - TURN / 2, SPEED / 2 + TURN / 2, steady(-0.5, 100));
+  }
+
+  @Test
+  public void lineAtTheEdge_turnsOnTheSpotWithTheSamePowerAtEverySpeed() {
+    for (double speed : new double[] {128 / 255.0, 192 / 255.0, 1}) {
+      start();
+      controller.onFrame(1, speed, 0);
+      assertWheels(TURN, -TURN, controller.onFrame(1, speed, 50));
+      controller.stop(StopReason.USER);
+    }
+  }
+
+  @Test
+  public void zeroSpeed_neverTurns() {
+    start();
+    assertWheels(0, 0, controller.onFrame(1, 0, 0));
+    assertWheels(0, 0, controller.onFrame(LOST, 0, 50));
   }
 
   @Test
@@ -78,8 +94,8 @@ public class LineFollowerControllerTest {
     Control c = frame(LOST, 50);
     assertEquals(LineFollowerState.SEARCHING, controller.getState());
     // On the spot, also after a while.
-    assertWheels(-SPEED, SPEED, c);
-    assertWheels(-SPEED, SPEED, frame(LOST, 2000));
+    assertWheels(-TURN, TURN, c);
+    assertWheels(-TURN, TURN, frame(LOST, 2000));
     assertWheels(SPEED, SPEED, frame(0, 2050));
     assertEquals(LineFollowerState.TRACKING, controller.getState());
   }

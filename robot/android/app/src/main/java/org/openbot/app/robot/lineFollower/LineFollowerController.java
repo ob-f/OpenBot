@@ -7,6 +7,8 @@ import org.openbot.app.robot.vehicle.Control;
 public class LineFollowerController {
   /** Steers for where the line will be after this many seconds, so the robot does not swing. */
   public static final double DAMPING_S = 0.15;
+  /** Power to turn on the spot, as a share of full power. */
+  public static final double TURN_POWER = 165 / 255.0;
   /** Slowest inner wheel of a robot that steers like a car, as a share of the speed. */
   public static final double CAR_INNER_SHARE = 0.1;
   /** Line at least this far off centre counts as being on that side. */
@@ -73,7 +75,7 @@ public class LineFollowerController {
     reason = why;
   }
 
-  /** Motor command for one frame; position is -1 to 1 or NaN, speed is 0-1. */
+  /** Motor command for one frame; position is -1 to 1 or NaN, speed is a share of full power. */
   public synchronized Control onFrame(double position, double speed, long nowMs) {
     if (!state.isRunning()) return STOP;
     if (!Double.isNaN(position)) {
@@ -128,14 +130,18 @@ public class LineFollowerController {
     }
   }
 
-  // The outer wheel keeps the speed. The inner wheel slows down, then runs backwards: a slow wheel
-  // would only be pulled along by the others and the robot would hardly turn.
+  // Slows down as the line moves off centre; the turning power is the same at every speed.
   private Control steer(double position, double speed) {
+    if (speed <= 0) return STOP;
     double off = Math.abs(position);
-    double share = 1 - off - off * off;
-    double inner = speed * (carSteering ? Math.max(CAR_INNER_SHARE, 1 - off) : share);
-    return position > 0
-        ? new Control((float) speed, (float) inner)
-        : new Control((float) inner, (float) speed);
+    if (carSteering) {
+      double inner = speed * Math.max(CAR_INNER_SHARE, 1 - off);
+      return position > 0
+          ? new Control((float) speed, (float) inner)
+          : new Control((float) inner, (float) speed);
+    }
+    double forward = speed * (1 - off);
+    double turn = TURN_POWER * position;
+    return new Control((float) (forward + turn), (float) (forward - turn));
   }
 }

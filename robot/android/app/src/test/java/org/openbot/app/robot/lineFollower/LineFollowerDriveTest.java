@@ -60,16 +60,18 @@ public class LineFollowerDriveTest {
     for (double deadPower : new double[] {0, 0.48}) {
       for (int angle : new int[] {30, 60, 90}) {
         for (int side = -1; side <= 1; side += 2) {
-          TrackSimulator robot = new TrackSimulator();
-          robot.width = 320;
-          robot.height = 180;
-          robot.fovDeg = 65;
-          robot.tape = 0.04;
-          robot.deadPower = deadPower;
-          robot.drag = 0.85;
-          robot.slip = 1.5;
-          robot.delayFrames = 4;
-          assertFollows(robot, side * angle, 0.6);
+          for (double speed : SPEEDS) {
+            TrackSimulator robot = new TrackSimulator();
+            robot.width = 320;
+            robot.height = 180;
+            robot.fovDeg = 65;
+            robot.tape = 0.04;
+            robot.deadPower = deadPower;
+            robot.drag = 0.85;
+            robot.slip = 1.5;
+            robot.delayFrames = 4;
+            assertFollows(robot, side * angle, speed);
+          }
         }
       }
     }
