@@ -56,7 +56,7 @@ public class LineFollowerFragment extends CameraFragment {
   private static final double MIN_FPS = 5;
   private static final long LOW_FPS_STOP_MS = 1000;
   // Faster frames are skipped to save battery.
-  private static final int MAX_FPS = 20;
+  private static final int MAX_FPS = 30;
   // Controller drive input above this takes over.
   private static final float MANUAL_OVERRIDE_MIN = 0.05f;
 

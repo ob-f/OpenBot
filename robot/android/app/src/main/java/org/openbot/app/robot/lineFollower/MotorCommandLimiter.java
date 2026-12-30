@@ -2,7 +2,8 @@ package org.openbot.app.robot.lineFollower;
 
 /** Rate-limits commands: stops go at once, others every interval. */
 public class MotorCommandLimiter {
-  public static final long USB_INTERVAL_MS = 40;
+  // Shorter than one picture at 30 fps, so no command is skipped.
+  public static final long USB_INTERVAL_MS = 25;
   public static final long BLUETOOTH_INTERVAL_MS = 60;
   /** A command is re-sent after this long so it never goes stale. */
   public static final long REPEAT_MS = 250;
