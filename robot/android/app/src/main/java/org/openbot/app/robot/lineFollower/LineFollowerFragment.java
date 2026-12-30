@@ -40,6 +40,7 @@ import org.openbot.app.robot.env.ImageUtils;
 import org.openbot.app.robot.lineFollower.LineFollowerState.StopReason;
 import org.openbot.app.robot.utils.Constants;
 import org.openbot.app.robot.utils.Enums;
+import org.openbot.app.robot.utils.PermissionUtils;
 import org.openbot.app.robot.vehicle.Control;
 
 public class LineFollowerFragment extends CameraFragment {
@@ -68,7 +69,6 @@ public class LineFollowerFragment extends CameraFragment {
 
   // Handed from the UI thread to the camera thread.
   private final AtomicReference<HsvRange> pendingRange = new AtomicReference<>();
-  private volatile double speed;
   private volatile boolean resetDetectorRequested;
   private volatile int imageWidth;
   private volatile int imageHeight;
@@ -149,19 +149,91 @@ public class LineFollowerFragment extends CameraFragment {
           else stopRobot(StopReason.USER);
         });
 
-    binding.speedMinus.setOnClickListener(v -> changeSpeed(-LineFollowerSettings.SPEED_STEP_PCT));
-    binding.speedPlus.setOnClickListener(v -> changeSpeed(LineFollowerSettings.SPEED_STEP_PCT));
-    updateSpeedText();
+    binding.controllerContainer.speedInfo.setText(getString(R.string.speedInfo, "---,---"));
+    setSpeedMode(Enums.SpeedMode.getByID(preferencesManager.getSpeedMode()));
+    // Also sets the drive mode.
+    setControlMode(Enums.ControlMode.getByID(preferencesManager.getControlMode()));
+    binding.controllerContainer.controlMode.setOnClickListener(
+        v -> {
+          Enums.ControlMode mode = Enums.ControlMode.getByID(preferencesManager.getControlMode());
+          if (mode != null) setControlMode(Enums.switchControlMode(mode));
+        });
+    binding.controllerContainer.driveMode.setOnClickListener(
+        v -> {
+          Enums.DriveMode mode = Enums.switchDriveMode(vehicle.getDriveMode());
+          preferencesManager.setDriveMode(mode.getValue());
+          setDriveMode(mode);
+        });
+    binding.controllerContainer.speedMode.setOnClickListener(
+        v ->
+            setSpeedMode(
+                Enums.toggleSpeed(
+                    Enums.Direction.CYCLIC.getValue(),
+                    Enums.SpeedMode.getByID(preferencesManager.getSpeedMode()))));
   }
 
-  private void changeSpeed(int stepPct) {
-    settings.setSpeedPct(settings.getSpeedPct() + stepPct);
-    updateSpeedText();
-    pushSettings();
+  private void setSpeedMode(Enums.SpeedMode speedMode) {
+    if (speedMode == null) return;
+    switch (speedMode) {
+      case SLOW:
+        binding.controllerContainer.speedMode.setImageResource(R.drawable.ic_speed_low);
+        break;
+      case NORMAL:
+        binding.controllerContainer.speedMode.setImageResource(R.drawable.ic_speed_medium);
+        break;
+      case FAST:
+        binding.controllerContainer.speedMode.setImageResource(R.drawable.ic_speed_high);
+        break;
+    }
+    preferencesManager.setSpeedMode(speedMode.getValue());
+    vehicle.setSpeedMultiplier(speedMode.getValue());
   }
 
-  private void updateSpeedText() {
-    binding.speedValue.setText(String.format(Locale.getDefault(), "%d%%", settings.getSpeedPct()));
+  private void setControlMode(Enums.ControlMode controlMode) {
+    if (controlMode == null) return;
+    preferencesManager.setControlMode(controlMode.getValue());
+    switch (controlMode) {
+      case GAMEPAD:
+        binding.controllerContainer.controlMode.setImageResource(R.drawable.ic_controller);
+        phoneController.disconnect();
+        setDriveMode(Enums.DriveMode.getByID(preferencesManager.getDriveMode()));
+        break;
+      case PHONE:
+        binding.controllerContainer.controlMode.setImageResource(R.drawable.ic_phone);
+        if (hasControllerPermissions()) phoneController.connect(requireContext());
+        // The phone and web controllers support one drive mode each.
+        setDriveMode(Enums.DriveMode.DUAL);
+        break;
+      case WEBSERVER:
+        binding.controllerContainer.controlMode.setImageResource(R.drawable.ic_server);
+        if (hasControllerPermissions()) phoneController.connectWebServer();
+        setDriveMode(Enums.DriveMode.GAME);
+        break;
+    }
+    updateStateUi();
+  }
+
+  // Asks for them when missing.
+  private boolean hasControllerPermissions() {
+    if (PermissionUtils.hasControllerPermissions(requireActivity())) return true;
+    requestPermissionLauncher.launch(Constants.PERMISSIONS_CONTROLLER);
+    return false;
+  }
+
+  private void setDriveMode(Enums.DriveMode driveMode) {
+    if (driveMode == null) return;
+    switch (driveMode) {
+      case DUAL:
+        binding.controllerContainer.driveMode.setImageResource(R.drawable.ic_dual);
+        break;
+      case GAME:
+        binding.controllerContainer.driveMode.setImageResource(R.drawable.ic_game);
+        break;
+      case JOYSTICK:
+        binding.controllerContainer.driveMode.setImageResource(R.drawable.ic_joystick);
+        break;
+    }
+    vehicle.setDriveMode(driveMode);
   }
 
   private boolean isConnected() {
@@ -215,6 +287,16 @@ public class LineFollowerFragment extends CameraFragment {
   private void sendStop() {
     limiter.reset();
     vehicle.setControl(0, 0);
+    showMotorValues();
+  }
+
+  private void showMotorValues() {
+    float left = vehicle.getLeftSpeed();
+    float right = vehicle.getRightSpeed();
+    postToUi(
+        () ->
+            binding.controllerContainer.controlInfo.setText(
+                String.format(Locale.US, "%.0f,%.0f", left, right)));
   }
 
   @Override
@@ -234,6 +316,7 @@ public class LineFollowerFragment extends CameraFragment {
   @Override
   protected void processControllerKeyData(String command) {
     if (!Constants.CMD_DRIVE.equals(command)) return;
+    showMotorValues();
     Control c = vehicle.getControl();
     boolean moving =
         c != null
@@ -245,7 +328,13 @@ public class LineFollowerFragment extends CameraFragment {
   }
 
   @Override
-  protected void processUSBData(String data) {}
+  protected void processUSBData(String data) {
+    binding.controllerContainer.speedInfo.setText(
+        getString(
+            R.string.speedInfo,
+            String.format(
+                Locale.US, "%3.0f,%3.0f", vehicle.getLeftWheelRpm(), vehicle.getRightWheelRpm())));
+  }
 
   private final Runnable watchdog =
       new Runnable() {
@@ -274,6 +363,10 @@ public class LineFollowerFragment extends CameraFragment {
     // Switching camera mid-drive would stop the robot, so only when stopped.
     setButtonEnabled(binding.cameraToggle, !state.isRunning());
     setButtonEnabled(binding.calibrate, !state.isRunning());
+    setButtonEnabled(binding.controllerContainer.controlMode, !state.isRunning());
+    setButtonEnabled(binding.controllerContainer.speedMode, !state.isRunning());
+    boolean gamepad = preferencesManager.getControlMode() == Enums.ControlMode.GAMEPAD.getValue();
+    setButtonEnabled(binding.controllerContainer.driveMode, gamepad && !state.isRunning());
   }
 
   // State name, plus why it stopped; shown on the camera view.
@@ -622,7 +715,6 @@ public class LineFollowerFragment extends CameraFragment {
 
   private void pushSettings() {
     pendingRange.set(settings.activeRange());
-    speed = settings.getSpeedPct() / 100.0;
     // Every change is kept at once; no Save button.
     preferencesManager.setLineFollowerSettings(settings);
   }
@@ -630,8 +722,6 @@ public class LineFollowerFragment extends CameraFragment {
   @Override
   public void onResume() {
     super.onResume();
-    // Commands are real motor power: no Slow / Normal / Fast scaling.
-    vehicle.setSpeedMultiplier(Enums.SpeedMode.FAST.getValue());
     binding.bleToggle.setChecked(vehicle.bleConnected());
     mainHandler.removeCallbacks(watchdog);
     mainHandler.post(watchdog);
@@ -649,9 +739,6 @@ public class LineFollowerFragment extends CameraFragment {
         sendStop();
       }
     }
-    // Give the other screens back the user's speed mode.
-    Enums.SpeedMode saved = Enums.SpeedMode.getByID(preferencesManager.getSpeedMode());
-    vehicle.setSpeedMultiplier((saved != null ? saved : Enums.SpeedMode.NORMAL).getValue());
     super.onPause();
   }
 
@@ -706,11 +793,13 @@ public class LineFollowerFragment extends CameraFragment {
       if (!before.isRunning() || !tooSlow) lowFpsSinceMs = 0;
       else if (lowFpsSinceMs == 0) lowFpsSinceMs = now;
       else if (now - lowFpsSinceMs >= LOW_FPS_STOP_MS) controller.stop(StopReason.LOW_FPS);
-      Control command = controller.onFrame(position, tooSlow ? 0 : speed, now);
+      // The vehicle scales this by the speed mode.
+      Control command = controller.onFrame(position, tooSlow ? 0 : 1, now);
       LineFollowerState after = controller.getState();
       if (after.isRunning()) {
         if (limiter.shouldSend(command.getLeft(), command.getRight(), now)) {
           vehicle.setControl(command);
+          showMotorValues();
         }
       } else if (before.isRunning()) {
         sendStop();

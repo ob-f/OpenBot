@@ -5,25 +5,11 @@ import java.util.Map;
 
 /** Saved Line Follower settings. Plain data. */
 public class LineFollowerSettings {
-  public static final int MIN_SPEED_PCT = 20;
-  public static final int MAX_SPEED_PCT = 100;
-  public static final int SPEED_STEP_PCT = 5;
-
   public ColorPreset preset = ColorPreset.BLACK;
   // Custom line colour, 0xRRGGBB.
   public int customRgb = 0x000000;
-  // Motor power on a straight line, in %.
-  private int speedPct = 50;
   /** Calibrated ranges; they replace the default range of their colour. */
   public final Map<ColorPreset, HsvRange> calibrated = new EnumMap<>(ColorPreset.class);
-
-  public int getSpeedPct() {
-    return speedPct;
-  }
-
-  public void setSpeedPct(int pct) {
-    speedPct = Math.max(MIN_SPEED_PCT, Math.min(MAX_SPEED_PCT, pct));
-  }
 
   public HsvRange activeRange() {
     HsvRange range = calibrated.get(preset);

@@ -128,40 +128,6 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="@string/line_follower_robot_speed"
-                        android:textColor="@android:color/black" />
-
-                    <ImageView
-                        android:id="@+id/speedMinus"
-                        android:layout_width="48dp"
-                        android:layout_height="match_parent"
-                        android:contentDescription="@string/minus"
-                        android:scaleType="center"
-                        android:src="@drawable/ic_baseline_remove" />
-
-                    <TextView
-                        android:id="@+id/speedValue"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:gravity="center"
-                        android:minWidth="48dp"
-                        android:textColor="@android:color/black" />
-
-                    <ImageView
-                        android:id="@+id/speedPlus"
-                        android:layout_width="48dp"
-                        android:layout_height="match_parent"
-                        android:contentDescription="@string/plus"
-                        android:scaleType="center"
-                        android:src="@drawable/ic_baseline_add" />
-                </LinearLayout>
-
-                <LinearLayout style="@style/LineFollowerRow">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:text="@string/line_follower_line_colour"
                         android:textColor="@android:color/black" />
 
@@ -281,6 +247,13 @@
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
+
+            <include
+                android:id="@+id/controllerContainer"
+                layout="@layout/control_buttons"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginVertical="16dp" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 

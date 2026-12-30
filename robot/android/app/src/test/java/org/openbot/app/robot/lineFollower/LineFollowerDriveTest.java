@@ -8,7 +8,8 @@ import org.openbot.app.robot.lineFollower.LineFollowerState.StopReason;
 
 /** Simulated drives over corners of many angles, on both sides and at several speeds. */
 public class LineFollowerDriveTest {
-  private static final double[] SPEEDS = {0.3, 0.5, 0.8};
+  // Slow, Normal and Fast.
+  private static final double[] SPEEDS = {128 / 255.0, 192 / 255.0, 1};
   private static final int[] ANGLES = {0, 30, 60, 90, 105};
 
   private static void assertFollows(TrackSimulator robot, int cornerDeg, double speed) {

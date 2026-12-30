@@ -47,7 +47,6 @@ public class SharedPreferencesManager {
   private static final String PROJECTS_LIST = "PROJECTS_LIST";
   private static final String LF_PRESET = "LINE_FOLLOWER_PRESET";
   private static final String LF_CUSTOM_RGB = "LINE_FOLLOWER_CUSTOM_RGB";
-  private static final String LF_SPEED = "LINE_FOLLOWER_SPEED";
   // One per colour, followed by its name.
   private static final String LF_CALIBRATION = "LINE_FOLLOWER_CALIBRATION_";
 
@@ -228,7 +227,6 @@ public class SharedPreferencesManager {
     LineFollowerSettings s = new LineFollowerSettings();
     s.preset = ColorPreset.fromName(preferences.getString(LF_PRESET, s.preset.name()));
     s.customRgb = preferences.getInt(LF_CUSTOM_RGB, s.customRgb);
-    s.setSpeedPct(preferences.getInt(LF_SPEED, s.getSpeedPct()));
     for (ColorPreset preset : ColorPreset.values()) {
       HsvRange range =
           HsvRange.fromText(preferences.getString(LF_CALIBRATION + preset.name(), null));
@@ -239,11 +237,7 @@ public class SharedPreferencesManager {
 
   public void setLineFollowerSettings(LineFollowerSettings s) {
     SharedPreferences.Editor editor =
-        preferences
-            .edit()
-            .putString(LF_PRESET, s.preset.name())
-            .putInt(LF_CUSTOM_RGB, s.customRgb)
-            .putInt(LF_SPEED, s.getSpeedPct());
+        preferences.edit().putString(LF_PRESET, s.preset.name()).putInt(LF_CUSTOM_RGB, s.customRgb);
     for (ColorPreset preset : ColorPreset.values()) {
       HsvRange range = s.calibrated.get(preset);
       // Null removes it.

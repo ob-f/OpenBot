@@ -167,7 +167,6 @@
     <string name="line_follower_calibrate_done">Gespeichert. Der grüne Pfad sollte der Linie folgen.</string>
     <string name="line_follower_latency">Latenz</string>
     <string name="line_follower_coverage">Abdeckung</string>
-    <string name="line_follower_robot_speed">Roboter-Tempo</string>
     <string name="line_follower_custom_title">Eigene Linienfarbe (RGB, 0-255)</string>
     <string name="line_follower_red">Rot</string>
     <string name="line_follower_green">Grün</string>

@@ -167,7 +167,6 @@
     <string name="line_follower_calibrate_done">Guardado. El trazo verde debe seguir la línea.</string>
     <string name="line_follower_latency">Latencia</string>
     <string name="line_follower_coverage">Cobertura</string>
-    <string name="line_follower_robot_speed">Velocidad del robot</string>
     <string name="line_follower_custom_title">Color de línea propio (RGB, 0-255)</string>
     <string name="line_follower_red">Rojo</string>
     <string name="line_follower_green">Verde</string>

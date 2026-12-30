@@ -167,7 +167,6 @@
     <string name="line_follower_calibrate_done">सेव हो गया। हरा रास्ता लाइन पर चलना चाहिए।</string>
     <string name="line_follower_latency">विलंबता</string>
     <string name="line_follower_coverage">कवरेज</string>
-    <string name="line_follower_robot_speed">रोबोट की गति</string>
     <string name="line_follower_custom_title">अपना लाइन रंग (RGB, 0-255)</string>
     <string name="line_follower_red">लाल</string>
     <string name="line_follower_green">हरा</string>

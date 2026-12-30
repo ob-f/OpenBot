@@ -167,7 +167,6 @@
     <string name="line_follower_calibrate_done">저장했습니다. 초록색 경로가 선을 따라가야 합니다.</string>
     <string name="line_follower_latency">지연</string>
     <string name="line_follower_coverage">커버리지</string>
-    <string name="line_follower_robot_speed">로봇 속도</string>
     <string name="line_follower_custom_title">사용자 선 색상 (RGB, 0-255)</string>
     <string name="line_follower_red">빨강</string>
     <string name="line_follower_green">초록</string>

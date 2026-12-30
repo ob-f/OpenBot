@@ -167,7 +167,6 @@
     <string name="line_follower_calibrate_done">已保存。绿色路径应沿着线条。</string>
     <string name="line_follower_latency">延迟</string>
     <string name="line_follower_coverage">覆盖率</string>
-    <string name="line_follower_robot_speed">机器人速度</string>
     <string name="line_follower_custom_title">自定义线条颜色（RGB，0-255）</string>
     <string name="line_follower_red">红</string>
     <string name="line_follower_green">绿</string>

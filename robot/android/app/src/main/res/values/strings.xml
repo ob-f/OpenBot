@@ -258,7 +258,6 @@
     <string name="line_follower_calibrate_done">Saved. The green path should follow the line.</string>
     <string name="line_follower_latency">Latency</string>
     <string name="line_follower_coverage">Coverage</string>
-    <string name="line_follower_robot_speed">Robot speed</string>
     <string name="line_follower_custom_title">Custom line colour (RGB, 0-255)</string>
     <string name="line_follower_red">Red</string>
     <string name="line_follower_green">Green</string>
