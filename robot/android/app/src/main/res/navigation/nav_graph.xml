@@ -26,6 +26,9 @@
             android:id="@+id/action_mainFragment_to_objectNavFragment"
             app:destination="@id/objectNavFragment" />
         <action
+            android:id="@+id/action_mainFragment_to_lineFollowerFragment"
+            app:destination="@id/lineFollowerFragment" />
+        <action
             android:id="@+id/action_mainFragment_to_modelManagementFragment"
             app:destination="@id/modelManagementFragment" />
         <action
@@ -110,6 +113,11 @@
         android:name="org.openbot.app.robot.objectNav.ObjectNavFragment"
         android:label="fragment_object_nav"
         tools:layout="@layout/fragment_object_nav" />
+    <fragment
+        android:id="@+id/lineFollowerFragment"
+        android:name="org.openbot.app.robot.lineFollower.LineFollowerFragment"
+        android:label="fragment_line_follower"
+        tools:layout="@layout/fragment_line_follower" />
 
     <fragment
         android:id="@+id/modelManagementFragment"

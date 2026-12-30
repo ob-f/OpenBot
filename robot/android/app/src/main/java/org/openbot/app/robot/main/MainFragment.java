@@ -87,6 +87,11 @@ public class MainFragment extends Fragment implements OnItemClickListener<SubCat
             .navigate(R.id.action_mainFragment_to_objectNavFragment);
         break;
 
+      case FeatureList.LINE_FOLLOWER:
+        Navigation.findNavController(requireView())
+            .navigate(R.id.action_mainFragment_to_lineFollowerFragment);
+        break;
+
       case FeatureList.POINT_GOAL_NAVIGATION:
         Navigation.findNavController(requireView())
             .navigate(R.id.action_mainFragment_to_pointGoalNavigationFragment);

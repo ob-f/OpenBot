@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Same as the other screens' panel in landscape. -->
+    <style name="LineFollowerSheet">
+        <item name="android:layout_width">400dp</item>
+        <item name="android:layout_gravity">end</item>
+    </style>
+</resources>
