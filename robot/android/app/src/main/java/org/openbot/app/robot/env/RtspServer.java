@@ -71,6 +71,9 @@ public class RtspServer
 
   @Override
   public void startClient() {
+    // The server can stop during the start delay.
+    if (rtspServerCamera1 == null) return;
+
     BotToControllerEventBus.emitEvent(ConnectionUtils.createStatus("VIDEO_PROTOCOL", "RTSP"));
     sendServerUrl();
     BotToControllerEventBus.emitEvent(ConnectionUtils.createStatus("VIDEO_COMMAND", "START"));
@@ -154,22 +157,26 @@ public class RtspServer
   }
 
   private void startServer() {
-    startServer(resolution, PORT);
+    try {
+      startServer(resolution, PORT);
+    } catch (RuntimeException e) {
+      // The camera can still be in use by the preview on screen.
+      Timber.e(e, "Could not start the RTSP server");
+      stopServer();
+    }
   }
 
   private void startServer(Size resolution, int port) {
     if (rtspServerCamera1 == null) {
       Timber.d("Resolution %dx%d", resolution.getWidth(), resolution.getHeight());
 
-      String viewType = this.view.getClass().getName();
-
-      if (viewType.contains("AutoFitTextureView")) {
+      if (view instanceof AutoFitTextureView) {
         rtspServerCamera1 = new RtspServerCamera1((AutoFitTextureView) view, this, port);
       }
-      if (viewType.contains("AutoFitSurfaceView")) {
+      if (view instanceof AutoFitSurfaceView) {
         rtspServerCamera1 = new RtspServerCamera1((SurfaceView) view, this, port);
       }
-      if (viewType.contains("AutoFitSurfaceGlView")) {
+      if (view instanceof OpenGlView) {
         rtspServerCamera1 = new RtspServerCamera1((OpenGlView) view, this, port);
       }
     }
@@ -202,7 +209,9 @@ public class RtspServer
 
   @Override
   public void onConnectionFailedRtsp(final String reason) {
-    rtspServerCamera1.stopStream();
+    if (rtspServerCamera1 != null) {
+      rtspServerCamera1.stopStream();
+    }
     beep();
   }
 

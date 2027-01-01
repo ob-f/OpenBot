@@ -42,6 +42,7 @@
 
 # Native code calls these classes by name.
 -keep class org.webrtc.** { *; }
+-keep class org.jni_zero.** { *; }
 -keep class org.tensorflow.lite.** { *; }
 -keep class com.google.ar.core.** { *; }
 -keep class pl.droidsonroids.gif.** { *; }
@@ -62,6 +63,7 @@
 -dontwarn com.annimon.stream.**
 -dontwarn org.bouncycastle.**
 -dontwarn org.conscrypt.**
+-dontwarn org.jni_zero.JniZeroJni
 -dontwarn org.openjsse.**
 -dontwarn org.slf4j.impl.StaticLoggerBinder
 
