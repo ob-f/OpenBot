@@ -6,7 +6,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import androidx.annotation.Nullable;
-import androidx.navigation.Navigation;
 import java.util.Locale;
 import org.jetbrains.annotations.NotNull;
 import org.openbot.app.robot.R;
@@ -57,25 +56,6 @@ public class RobotInfoFragment extends ControlsFragment {
       binding.bleToggle.setVisibility(View.VISIBLE);
       binding.usbToggle.setVisibility(View.GONE);
     }
-
-    mViewModel
-        .getUsbStatus()
-        .observe(getViewLifecycleOwner(), status -> binding.usbToggle.setChecked(status));
-
-    binding.usbToggle.setChecked(vehicle.isUsbConnected());
-    binding.bleToggle.setChecked(vehicle.bleConnected());
-
-    binding.usbToggle.setOnClickListener(
-        v -> {
-          binding.usbToggle.setChecked(vehicle.isUsbConnected());
-          Navigation.findNavController(requireView()).navigate(R.id.open_usb_fragment);
-        });
-
-    binding.bleToggle.setOnClickListener(
-        v -> {
-          binding.bleToggle.setChecked(vehicle.bleConnected());
-          Navigation.findNavController(requireView()).navigate(R.id.open_bluetooth_fragment);
-        });
 
     binding.usbToggle.setOnCheckedChangeListener((buttonView, isChecked) -> refreshGui());
     binding.bleToggle.setOnCheckedChangeListener((buttonView, isChecked) -> refreshGui());
@@ -207,11 +187,5 @@ public class RobotInfoFragment extends ControlsFragment {
         binding.sonarInfo.setText(String.format(Locale.US, "%3.0f cm", vehicle.getSonarReading()));
         break;
     }
-  }
-
-  @Override
-  public void onResume() {
-    super.onResume();
-    binding.bleToggle.setChecked(vehicle.bleConnected());
   }
 }

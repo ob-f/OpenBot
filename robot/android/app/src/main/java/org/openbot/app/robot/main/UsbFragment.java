@@ -53,7 +53,6 @@ public class UsbFragment extends PreferenceFragmentCompat {
                 vehicle.disconnectUsb();
                 connection.setTitle(R.string.no_device);
               }
-              mViewModel.setUsbStatus(vehicle.isUsbConnected());
             }
             return true;
           });

@@ -3,6 +3,8 @@ package org.openbot.app.robot.vehicle;
 import android.content.Context;
 import android.content.SharedPreferences;
 import androidx.annotation.NonNull;
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
 import androidx.preference.PreferenceManager;
 import com.ficat.easyble.BleDevice;
 import java.util.List;
@@ -50,6 +52,7 @@ public class Vehicle {
   private boolean hasLedsStatus = false;
   private boolean isReady = false;
   private BluetoothManager bluetoothManager;
+  private final MutableLiveData<Boolean> connectionStatus = new MutableLiveData<>();
   SharedPreferences sharedPreferences;
   public String connectionType;
 
@@ -368,24 +371,39 @@ public class Vehicle {
     if (usbConnection == null) usbConnection = new UsbConnection(context, baudRate);
     usbConnected = usbConnection.startUsbConnection();
     if (usbConnected) {
-      if (heartbeatTimer == null) {
-        startHeartbeat();
-      }
+      startHeartbeat();
     }
+    updateConnectionStatus();
   }
 
   public void disconnectUsb() {
     if (usbConnection != null) {
       stopBot();
-      stopHeartbeat();
+      // A robot on Bluetooth still needs it.
+      if (bluetoothManager == null || !bluetoothManager.isBleConnected()) stopHeartbeat();
       usbConnection.stopUsbConnection();
       usbConnection = null;
       usbConnected = false;
+      updateConnectionStatus();
     }
   }
 
   public boolean isUsbConnected() {
     return usbConnected;
+  }
+
+  /** Whether the robot is connected over the connection type chosen in the settings. */
+  public boolean isConnected() {
+    return getConnectionType().equals("USB") ? isUsbConnected() : bleConnected();
+  }
+
+  /** Changes each time a robot connects or disconnects, over USB or Bluetooth. */
+  public LiveData<Boolean> getConnectionStatus() {
+    return connectionStatus;
+  }
+
+  private void updateConnectionStatus() {
+    connectionStatus.postValue(isConnected());
   }
 
   private void sendStringToDevice(String message) {
@@ -453,13 +471,15 @@ public class Vehicle {
     }
   }
 
-  public void startHeartbeat() {
+  /** While it runs, the robot stops by itself when the connection is lost. */
+  public synchronized void startHeartbeat() {
+    if (heartbeatTimer != null) return;
     heartbeatTimer = new Timer();
     HeartBeatTask heartBeatTask = new HeartBeatTask();
     heartbeatTimer.schedule(heartBeatTask, 250, 250); // 250ms delay and 250ms intervals
   }
 
-  public void stopHeartbeat() {
+  public synchronized void stopHeartbeat() {
     if (heartbeatTimer != null) {
       heartbeatTimer.cancel();
       heartbeatTimer.purge();
@@ -509,7 +529,8 @@ public class Vehicle {
 
   public void initBle() {
     if (bluetoothManager != null) return;
-    bluetoothManager = new BluetoothManager(context);
+    bluetoothManager =
+        new BluetoothManager(context, this::startHeartbeat, this::updateConnectionStatus);
   }
 
   private void sendStringToBle(String message) {
@@ -517,7 +538,7 @@ public class Vehicle {
   }
 
   public boolean bleConnected() {
-    return bluetoothManager.isBleConnected();
+    return bluetoothManager != null && bluetoothManager.isBleConnected();
   }
 
   private void setConnectionPreferences(String name, String value) {

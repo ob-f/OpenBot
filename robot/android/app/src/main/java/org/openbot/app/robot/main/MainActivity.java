@@ -74,7 +74,6 @@ public class MainActivity extends AppCompatActivity {
                 case UsbManager.ACTION_USB_DEVICE_ATTACHED:
                   if (!vehicle.isUsbConnected()) {
                     vehicle.connectUsb();
-                    viewModel.setUsbStatus(vehicle.isUsbConnected());
                   }
                   Timber.i("USB device attached");
                   break;
@@ -89,7 +88,6 @@ public class MainActivity extends AppCompatActivity {
                         if (!vehicle.isUsbConnected()) {
                           vehicle.connectUsb();
                         }
-                        viewModel.setUsbStatus(vehicle.isUsbConnected());
                         Timber.i("USB device attached");
                       }
                     }
@@ -98,7 +96,6 @@ public class MainActivity extends AppCompatActivity {
                   break;
                 case UsbManager.ACTION_USB_DEVICE_DETACHED:
                   vehicle.disconnectUsb();
-                  viewModel.setUsbStatus(vehicle.isUsbConnected());
                   Timber.i("USB device detached");
                   break;
                 case DEVICE_ACTION_DATA_RECEIVED:

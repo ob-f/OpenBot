@@ -172,6 +172,11 @@ public class PointGoalNavigationFragment extends ControlsFragment implements ArC
     showHint(getString(R.string.point_goal_tap_hint));
   }
 
+  @Override
+  protected void stopSelfDriving() {
+    if (isRunning) stop();
+  }
+
   private void stopByUser() {
     if (!isRunning) return;
     Timber.d("nav: stopped by user");

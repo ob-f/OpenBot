@@ -19,7 +19,6 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.camera.core.ImageProxy;
-import androidx.navigation.Navigation;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import java.io.IOException;
 import java.util.List;
@@ -136,30 +135,6 @@ public class AutopilotFragment extends CameraFragment {
           binding.threads.setText(String.valueOf(numThreads));
         });
     BottomSheetBehavior.from(binding.aiBottomSheet).setState(BottomSheetBehavior.STATE_EXPANDED);
-
-    mViewModel
-        .getUsbStatus()
-        .observe(getViewLifecycleOwner(), status -> binding.usbToggle.setChecked(status));
-
-    binding.usbToggle.setChecked(vehicle.isUsbConnected());
-    binding.bleToggle.setChecked(vehicle.bleConnected());
-
-    binding.usbToggle.setOnClickListener(
-        v -> {
-          binding.usbToggle.setChecked(vehicle.isUsbConnected());
-          Navigation.findNavController(requireView()).navigate(R.id.open_usb_fragment);
-        });
-
-    binding.bleToggle.setOnClickListener(
-        v -> {
-          binding.bleToggle.setChecked(vehicle.bleConnected());
-          Navigation.findNavController(requireView()).navigate(R.id.open_bluetooth_fragment);
-        });
-    binding.bleToggle.setOnClickListener(
-        v -> {
-          binding.bleToggle.setChecked(vehicle.bleConnected());
-          Navigation.findNavController(requireView()).navigate(R.id.open_bluetooth_fragment);
-        });
 
     setSpeedMode(Enums.SpeedMode.getByID(preferencesManager.getSpeedMode()));
     setControlMode(Enums.ControlMode.getByID(preferencesManager.getControlMode()));
@@ -293,7 +268,6 @@ public class AutopilotFragment extends CameraFragment {
     handlerThread = new HandlerThread("inference");
     handlerThread.start();
     handler = new Handler(handlerThread.getLooper());
-    binding.bleToggle.setChecked(vehicle.bleConnected());
     super.onResume();
   }
 
@@ -374,6 +348,11 @@ public class AutopilotFragment extends CameraFragment {
     return binding.autoSwitch.isChecked();
   }
 
+  @Override
+  protected void stopSelfDriving() {
+    if (binding.autoSwitch.isChecked()) setNetworkEnabled(false);
+  }
+
   private void setNetworkEnabledWithAudio(boolean b) {
     setNetworkEnabled(b);
 
@@ -406,7 +385,7 @@ public class AutopilotFragment extends CameraFragment {
 
     if (!b) {
       setSpeedMode(Enums.SpeedMode.getByID(preferencesManager.getSpeedMode()));
-      handler.postDelayed(() -> vehicle.setControl(0, 0), 500);
+      if (handler != null) handler.postDelayed(() -> vehicle.setControl(0, 0), 500);
     } else {
       binding.controllerContainer.speedMode.setImageResource(R.drawable.ic_speed_high);
       vehicle.setSpeedMultiplier(Enums.SpeedMode.FAST.getValue());
