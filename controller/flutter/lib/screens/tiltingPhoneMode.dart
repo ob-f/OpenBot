@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:openbot_controller/utils/forwardSpeed.dart';
@@ -36,7 +37,8 @@ class TiltingPhoneModeState extends State<TiltingPhoneMode> {
   void initState() {
     accelerometerEvents.listen((event) {
       azimuth = event.x;
-      pitch = event.y;
+      // In landscapeLeft the top of the phone points right on iOS, but left on Android.
+      pitch = Platform.isIOS ? -event.y : event.y;
       roll = event.z;
       var sliderValues =
           phoneAccelerometerToDualDriveConverted.convert(azimuth, pitch, roll);
