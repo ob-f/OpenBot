@@ -42,10 +42,18 @@ public class BluetoothManager {
   public String readValue;
   private final LocalBroadcastManager localBroadcastManager;
   private boolean notifyEnabled;
+  private final Runnable onSerialReady;
+  private final Runnable onConnectionChanged;
   UUID[] uuidArray = new UUID[] {UUID.fromString(SERVICE_UUID)};
 
-  public BluetoothManager(Context context) {
+  /**
+   * @param onSerialReady runs each time a robot is connected and can receive messages
+   * @param onConnectionChanged runs each time a robot is ready, disconnects or fails to connect
+   */
+  public BluetoothManager(Context context, Runnable onSerialReady, Runnable onConnectionChanged) {
     this.context = context;
+    this.onSerialReady = onSerialReady;
+    this.onConnectionChanged = onConnectionChanged;
     initBleManager();
     localBroadcastManager = LocalBroadcastManager.getInstance(this.context);
   }
@@ -148,6 +156,7 @@ public class BluetoothManager {
           clearSerialState();
           bleDevice = null;
           notifyAdapter();
+          onConnectionChanged.run();
           Logger.i("disconnected!");
         }
 
@@ -160,6 +169,7 @@ public class BluetoothManager {
           deviceList.add(indexValue, device);
           Toast.makeText(context, "Connection fail: " + info, Toast.LENGTH_LONG).show();
           notifyAdapter();
+          onConnectionChanged.run();
         }
       };
 
@@ -249,7 +259,11 @@ public class BluetoothManager {
           if (!notifySuccessUuids.contains(notifySuccessUuid)) {
             notifySuccessUuids.add(notifySuccessUuid);
           }
-          if (TX_UUID.equalsIgnoreCase(notifySuccessUuid)) notifyEnabled = true;
+          if (TX_UUID.equalsIgnoreCase(notifySuccessUuid)) {
+            notifyEnabled = true;
+            onSerialReady.run();
+            onConnectionChanged.run();
+          }
         }
 
         @Override

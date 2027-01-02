@@ -29,7 +29,6 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.camera.core.CameraSelector;
 import androidx.camera.core.ImageProxy;
-import androidx.navigation.Navigation;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicReference;
@@ -127,22 +126,7 @@ public class LineFollowerFragment extends CameraFragment {
     boolean usb = vehicle.getConnectionType().equals("USB");
     binding.usbToggle.setVisibility(usb ? View.VISIBLE : View.GONE);
     binding.bleToggle.setVisibility(usb ? View.GONE : View.VISIBLE);
-    binding.usbToggle.setChecked(vehicle.isUsbConnected());
-    binding.bleToggle.setChecked(vehicle.bleConnected());
     binding.cameraToggle.setOnClickListener(v -> toggleCamera());
-    mViewModel
-        .getUsbStatus()
-        .observe(getViewLifecycleOwner(), status -> binding.usbToggle.setChecked(status));
-    binding.usbToggle.setOnClickListener(
-        v -> {
-          binding.usbToggle.setChecked(vehicle.isUsbConnected());
-          Navigation.findNavController(requireView()).navigate(R.id.open_usb_fragment);
-        });
-    binding.bleToggle.setOnClickListener(
-        v -> {
-          binding.bleToggle.setChecked(vehicle.bleConnected());
-          Navigation.findNavController(requireView()).navigate(R.id.open_bluetooth_fragment);
-        });
   }
 
   private void setupDriveUi() {
@@ -247,13 +231,9 @@ public class LineFollowerFragment extends CameraFragment {
     vehicle.setDriveMode(driveMode);
   }
 
-  private boolean isConnected() {
-    return vehicle.isUsbConnected() || vehicle.bleConnected();
-  }
-
   private void startRobot() {
     stopCalibration();
-    if (!isConnected()) {
+    if (!vehicle.isConnected()) {
       toast(R.string.line_follower_connect_first);
       updateStateUi();
       return;
@@ -381,7 +361,8 @@ public class LineFollowerFragment extends CameraFragment {
           boolean stopped;
           synchronized (driveLock) {
             stopped =
-                controller.check(SystemClock.elapsedRealtime(), lastProcessedMs, isConnected());
+                controller.check(
+                    SystemClock.elapsedRealtime(), lastProcessedMs, vehicle.isConnected());
             if (stopped) sendStop();
           }
           if (stopped) {
@@ -759,7 +740,6 @@ public class LineFollowerFragment extends CameraFragment {
   @Override
   public void onResume() {
     super.onResume();
-    binding.bleToggle.setChecked(vehicle.bleConnected());
     mainHandler.removeCallbacks(watchdog);
     mainHandler.post(watchdog);
   }

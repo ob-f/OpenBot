@@ -182,6 +182,14 @@ public class BlocklyExecutingFragment extends CameraFragment implements ArCoreLi
     isFollowMultipleObject = false;
     isStartDetectorAutoPilot = false;
     isOnDetection = false;
+    isRunning = false;
+  }
+
+  @Override
+  protected void stopSelfDriving() {
+    stop();
+    binding.jsCommand.setText(getString(android.R.string.cancel));
+    handleStopCarButtonClick();
   }
 
   /** Transitions "Stop Car" button to "Back" text and sets a listener to navigate back. */

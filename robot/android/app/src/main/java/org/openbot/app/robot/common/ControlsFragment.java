@@ -8,14 +8,17 @@ import android.view.animation.Animation;
 import android.view.animation.AnimationUtils;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
+import android.widget.CheckBox;
 import android.widget.Spinner;
 import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.Navigation;
 import java.io.File;
 import java.util.List;
 import java.util.Set;
@@ -63,6 +66,7 @@ public abstract class ControlsFragment extends Fragment implements ServerListene
   private ArrayAdapter<String> serverAdapter;
   private Spinner modelSpinner;
   private Spinner serverSpinner;
+  private boolean wasConnected;
 
   @Override
   public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -131,9 +135,14 @@ public abstract class ControlsFragment extends Fragment implements ServerListene
               v -> {
                 if (v != null) {
                   vehicle = v;
+                  observeConnection();
                 }
               });
+    } else {
+      observeConnection();
     }
+    setupConnectionIcon(R.id.usbToggle, R.id.open_usb_fragment);
+    setupConnectionIcon(R.id.bleToggle, R.id.open_bluetooth_fragment);
     startAnimation = AnimationUtils.loadAnimation(requireContext(), R.anim.blink);
 
     mViewModel
@@ -385,6 +394,51 @@ public abstract class ControlsFragment extends Fragment implements ServerListene
     }
   }
 
+  private void observeConnection() {
+    wasConnected = vehicle.isConnected();
+    vehicle
+        .getConnectionStatus()
+        .observe(getViewLifecycleOwner(), connected -> onConnectionChanged());
+  }
+
+  private void onConnectionChanged() {
+    showConnection();
+    boolean isConnected = vehicle.isConnected();
+    if (wasConnected && !isConnected) {
+      vehicle.stopBot();
+      stopSelfDriving();
+      Toast.makeText(
+              requireContext().getApplicationContext(),
+              R.string.line_follower_reason_connection,
+              Toast.LENGTH_SHORT)
+          .show();
+    }
+    wasConnected = isConnected;
+  }
+
+  /** Ends the run when the connection is lost, so the robot can't drive on after reconnecting. */
+  protected void stopSelfDriving() {}
+
+  // Not every screen has the icons.
+  private void setupConnectionIcon(@IdRes int icon, @IdRes int connectionScreen) {
+    CheckBox toggle = requireView().findViewById(icon);
+    if (toggle == null) return;
+    toggle.setOnClickListener(
+        v -> {
+          // The tap toggled the icon, but the connection hasn't changed.
+          showConnection();
+          Navigation.findNavController(v).navigate(connectionScreen);
+        });
+  }
+
+  protected void showConnection() {
+    if (vehicle == null || getView() == null) return;
+    CheckBox usbToggle = getView().findViewById(R.id.usbToggle);
+    CheckBox bleToggle = getView().findViewById(R.id.bleToggle);
+    if (usbToggle != null) usbToggle.setChecked(vehicle.isUsbConnected());
+    if (bleToggle != null) bleToggle.setChecked(vehicle.bleConnected());
+  }
+
   // Override in Autopilot / Object Nav — they use network mode for ML, not just a toggle.
   protected void handleNetworkCommand() {}
 
@@ -442,6 +496,7 @@ public abstract class ControlsFragment extends Fragment implements ServerListene
   public void onResume() {
     serverCommunication.start();
     super.onResume();
+    showConnection();
   }
 
   @Override

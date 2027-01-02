@@ -12,7 +12,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.navigation.Navigation;
 import com.github.anastr.speedviewlib.components.Section;
 import com.google.android.material.internal.ViewUtils;
 import java.util.Locale;
@@ -118,32 +117,6 @@ public class FreeRoamFragment extends ControlsFragment {
             1.0f,
             getResources().getColor(R.color.red),
             ViewUtils.dpToPx(requireContext(), 24)));
-
-    mViewModel
-        .getUsbStatus()
-        .observe(getViewLifecycleOwner(), status -> binding.usbToggle.setChecked(status));
-
-    binding.usbToggle.setChecked(vehicle.isUsbConnected());
-    binding.bleToggle.setChecked(vehicle.bleConnected());
-
-    binding.usbToggle.setOnClickListener(
-        v -> {
-          binding.usbToggle.setChecked(vehicle.isUsbConnected());
-          Navigation.findNavController(requireView()).navigate(R.id.open_usb_fragment);
-        });
-    binding.bleToggle.setOnClickListener(
-        v -> {
-          binding.bleToggle.setChecked(vehicle.bleConnected());
-          Navigation.findNavController(requireView()).navigate(R.id.open_bluetooth_fragment);
-        });
-  }
-
-  @Override
-  public void onResume() {
-    super.onResume();
-    if (vehicle != null && binding != null) {
-      binding.bleToggle.setChecked(vehicle.bleConnected());
-    }
   }
 
   @Override
