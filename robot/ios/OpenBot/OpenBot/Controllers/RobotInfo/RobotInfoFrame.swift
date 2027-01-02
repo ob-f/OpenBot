@@ -67,6 +67,8 @@ class RobotInfoFrame: UIViewController {
         NotificationCenter.default.addObserver(self, selector: #selector(updateConnect), name: .bluetoothConnected, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(updateConnect), name: .bluetoothDisconnected, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(updateScreen), name: .updateLabel, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(ledBrightnessChanged), name: .ledBrightnessChanged, object: nil)
+        lightSlider.value = Float(gameController.ledBrightnessPercent) / 100
         robotInfo = bluetooth.robotInfo
         bluetooth.sendData(payload: "f\n")
         updateRobotInfo()
@@ -662,9 +664,15 @@ class RobotInfoFrame: UIViewController {
 
     /// updating light values on the robot
     @objc func lightValueChange(_ sender: UISlider) {
-        let front = round((sender.value * 255) * 100) / 100
-        let back = round((sender.value * 255) * 100) / 100
-        bluetooth.sendData(payload: "l" + String(front) + "," + String(back) + "\n")
+        gameController.setLedBrightness(percent: Int((sender.value * 100).rounded()))
+    }
+
+    /// Moves the slider when the controller changes the lights
+    @objc func ledBrightnessChanged(_ notification: Notification) {
+        guard let percent = notification.object as? Int, !lightSlider.isTracking else {
+            return
+        }
+        lightSlider.setValue(Float(percent) / 100, animated: true)
     }
 
     /// creating back button

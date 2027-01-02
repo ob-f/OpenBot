@@ -728,16 +728,8 @@ class FreeRoamController: CameraController, UIGestureRecognizerDelegate {
         }
         if notification.object != nil {
             let command = notification.object as! String
-            let controllerCommand = command.slice(from: "command: ", to: " }")
+            let controllerCommand = command.slice(from: "command:", to: "}")?.trimmingCharacters(in: .whitespaces)
             switch controllerCommand {
-            case "INDICATOR_LEFT":
-                self.webSocketMsgHandler.indicatorLeft()
-                break;
-            case "INDICATOR_RIGHT":
-                self.webSocketMsgHandler.indicatorRight();
-                break
-            case "INDICATOR_STOP":
-                self.webSocketMsgHandler.cancelIndicator();
             case "SPEED_DOWN":
                 self.webSocketMsgHandler.speedDown();
                 break;

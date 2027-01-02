@@ -405,14 +405,6 @@ class DataCollectionController: CameraController {
                 .trimmingCharacters(in: .whitespacesAndNewlines)
 
             switch controllerCommand {
-            case "INDICATOR_LEFT":
-                self.webSocketMsgHandler.indicatorLeft()
-                break;
-            case "INDICATOR_RIGHT":
-                self.webSocketMsgHandler.indicatorRight();
-                break
-            case "INDICATOR_STOP":
-                self.webSocketMsgHandler.cancelIndicator();
             case "SPEED_DOWN":
                 self.webSocketMsgHandler.speedDown();
                 break;

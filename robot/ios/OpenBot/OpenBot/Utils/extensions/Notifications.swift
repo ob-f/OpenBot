@@ -27,6 +27,7 @@ extension Notification.Name {
     static let updateSensorsForLog = Notification.Name(Strings.updateSensorsForLog);
     static let updateModelResolution = Notification.Name("updateModelResolution");
     static let updateSpeedLabel = Notification.Name("updateSpeedLabel");
+    static let ledBrightnessChanged = Notification.Name("ledBrightnessChanged");
     static let updateRpmLabel = Notification.Name("updateRpmLabel");
     static let updateDevice = Notification.Name("updateDevice");
     static let showObjectDD = Notification.Name("showObjectDD");
