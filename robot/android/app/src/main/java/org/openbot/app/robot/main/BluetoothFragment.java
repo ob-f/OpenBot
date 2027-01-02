@@ -16,6 +16,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
+import androidx.core.location.LocationManagerCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -81,10 +82,11 @@ public class BluetoothFragment extends Fragment {
   @Override
   public void onViewCreated(@NonNull View view, @NonNull Bundle savedInstanceState) {
     super.onViewCreated(view, savedInstanceState);
-    // for most devices whose version is over Android6,scanning may need GPS permission
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && !isGpsOn()) {
+    // for most devices whose version is over Android6,scanning needs location to be on
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && !isLocationOn()) {
       startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
-      Toast.makeText(getActivity(), "Please turn on GPS before scanning", Toast.LENGTH_LONG).show();
+      Toast.makeText(getActivity(), "Please turn on location before scanning", Toast.LENGTH_LONG)
+          .show();
       return;
     }
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -153,10 +155,10 @@ public class BluetoothFragment extends Fragment {
             4000);
   }
 
-  private boolean isGpsOn() {
+  private boolean isLocationOn() {
     LocationManager locationManager =
         (LocationManager) getActivity().getSystemService(Context.LOCATION_SERVICE);
-    return locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER);
+    return LocationManagerCompat.isLocationEnabled(locationManager);
   }
 
   @Override
